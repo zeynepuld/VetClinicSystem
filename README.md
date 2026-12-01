@@ -13,6 +13,6 @@
 
 ---
 
-## Proje Hakkında
+## Proje Hakkinda
 
 ASP.NET Core MVC ile gelistirilen bir veteriner klinigi randevu ve hasta takip sistemi web uygulamasi. Bu uygulama temelde veteriner hekimlerin uygunluguna gore randevu olusturulmasi ve hayvan sahiplerinin evcil hayvanlarini kaydedip muayenelerini takip edebilmeleri icin gelistirilmistir. Uygulama ayrica MCP sunucusu icerir, kullanicilarin cagirabilecegi bir yapay zeka asistani bulunmaktadir.
