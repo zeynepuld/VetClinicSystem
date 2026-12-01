@@ -6,10 +6,8 @@
 - Grubu: 1B
 - Github: https://github.com/zeynepuld/VetClinicSystem
 
-                                        Sakarya Universitesi 
-                                       Bilgisayar Muhendisligi
-                                        2026-2027 Guz Donemi
-                                     Web Programlama Proje Odevi
+Sakarya Universitesi Bilgisayar Muhendisligi 2026-2027 Guz Donemi
+Web Programlama Proje Odevi
 
 ---
 
