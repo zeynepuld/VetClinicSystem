@@ -1,7 +1,13 @@
+using Microsoft.EntityFrameworkCore;
+using VetClinicSystem.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// bu uygulamada controller ve viewlar olsun demek icin
+// bu uygulamada controller ve viewlar olacak
 builder.Services.AddControllersWithViews();
+// uygulamada AppDbContext servisi olacak ve SQL Server kullanacak. baglanti dizesi DefaultConnectionadli ayardan alinacak. Deger user-secretstan gelecek.
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 var app = builder.Build();
 
