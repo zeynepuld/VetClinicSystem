@@ -1,3 +1,4 @@
+// controller gelen istegi karsilar ne yapilacagina karar verir.
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using VetClinicSystem.Models;

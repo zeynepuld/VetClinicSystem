@@ -1,6 +1,6 @@
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// bu uygulamada controller ve viewlar olsun demek icin
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
