@@ -1,0 +1,1 @@
+// randevu detaylari tutulur "hangi hayvan, hangi islem, hangi veteriner, ne zaman, randevudurumu" seklinde.

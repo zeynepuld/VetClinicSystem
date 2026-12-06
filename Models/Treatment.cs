@@ -1,0 +1,1 @@
+// klinikte yapilan islem, hizmetin adi. suresi ve ucretiyle birlikte tutulur. orn: Kuduz asisi, 15dk, 400TL

@@ -1,0 +1,1 @@
+// muayene notu. bir randevu tamamlandiktan sonra veterinerin yazdigi not

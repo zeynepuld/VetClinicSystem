@@ -1,0 +1,1 @@
+// randevu durumlari: bekliyor / onaylandi/ reddedildi/ tamamlandi/ iptal edildi

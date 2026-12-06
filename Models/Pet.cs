@@ -1,0 +1,1 @@
+// evcil hayvanin ozellikleri tutulur: adi, turu, irki, dogum tarihi, kilosu, sahibi

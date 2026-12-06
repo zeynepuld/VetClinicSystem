@@ -1,0 +1,1 @@
+// veterinerlerin uzmanlik alanlari

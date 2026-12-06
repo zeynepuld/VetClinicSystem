@@ -1,0 +1,1 @@
+// klinigin calisma saatleri. acilis ve kapanis saatleri seklinde

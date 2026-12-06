@@ -1,0 +1,1 @@
+// veterinerin haftada musait oldugu zamanlar tutulur: Sali 10.00-16.00 gibi

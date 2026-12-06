@@ -1,0 +1,1 @@
+// klinigin bilgileri tutulur: ad, adres, telefon
