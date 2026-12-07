@@ -1,4 +1,4 @@
-// randevu detaylari tutulur "hangi hayvan, hangi islem, hangi veteriner, ne zaman, randevudurumu" seklinde.
+// randevu detaylari tutulur. ornek: "hangi hayvan, hangi islem, hangi veteriner, ne zaman, randevudurumu"
 using Microsoft.EntityFrameworkCore;
 
 namespace VetClinicSystem.Models;
@@ -18,7 +18,7 @@ public class Appointment
 
     public DateTime StartTime { get; set; }
 
-    // randevu olusturulurken treatmenttan kopyalanacak
+    // randevu olusturulurken treatment'tan kopyalanacak
     public int DurationMinutes { get; set; }
 
     [Precision(10, 2)]
