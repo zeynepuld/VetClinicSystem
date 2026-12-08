@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Identity;
+using VetClinicSystem.Models;
 using Microsoft.EntityFrameworkCore;
 using VetClinicSystem.Data;
 
@@ -8,6 +10,26 @@ builder.Services.AddControllersWithViews();
 // uygulamada AppDbContext servisi olacak ve SQL Server kullanacak. baglanti dizesi DefaultConnectionadli ayardan alinacak. Deger user-secretstan gelecek.
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
+{
+    // sau sifresini kabul etmesi iicin sifre kurallari duzenlendi
+    options.Password.RequiredLength = 3;
+    options.Password.RequireDigit = false;
+    options.Password.RequireLowercase = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireNonAlphanumeric = false;
+
+    options.User.RequireUniqueEmail = true; // eposta kontrolu. kullanilmissa baska hesap acilmasin.
+})
+.AddEntityFrameworkStores<AppDbContext>()
+.AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+});
 
 var app = builder.Build();
 
@@ -21,6 +43,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

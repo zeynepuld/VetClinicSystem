@@ -1,9 +1,10 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using VetClinicSystem.Models;
 
 namespace VetClinicSystem.Data;
 
-public class AppDbContext : DbContext // EF coreun DbContext sinifindan AppDbContext sinifi turetildi. DbContextten miras alacak bu sayede veritabaniyla konusma yetenegi edinmis oldu.
+public class AppDbContext : IdentityDbContext<AppUser> // EF coreun DbContext sinifindan AppDbContext sinifi turetildi. DbContextten miras alacak bu sayede veritabaniyla konusma yetenegi edinmis oldu. // yeni: sinif tanimi Identity eklenince degistirildi
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
@@ -37,5 +38,7 @@ public class AppDbContext : DbContext // EF coreun DbContext sinifindan AppDbCon
         modelBuilder.Entity<Appointment>()
             .HasOne(a => a.Vet).WithMany(v => v.Appointments)
             .OnDelete(DeleteBehavior.Restrict);
+
+        ////
     }
 }
