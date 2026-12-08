@@ -27,8 +27,8 @@ public class Pet
     // identitydeki AppUser hesabina baglanilacak
     [Required]
     
-    public string OwnerId { get; set; } = string.Empty;
-    public AppUser Owner { get; set; } = null!;
+    public string OwnerId { get; set; } = string.Empty; // foreign key (evcil hayvanin sahibinin idsi)
+    public AppUser Owner { get; set; } = null!; // navigation property (evcil hayvanin sahibinin kendisi yani FullName)
 
     public ICollection<Vaccination> Vaccinations { get; set; } = new List<Vaccination>();
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();

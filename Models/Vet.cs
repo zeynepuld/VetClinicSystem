@@ -14,8 +14,8 @@ public class Vet
     public string? Title { get; set; }   // Uzm. Vet. Hek.
 
     // identitydeki AppUser hesabina baglanilacak
-    public string? UserId { get; set; }
-    public AppUser? User { get; set; }
+    public string? UserId { get; set; } // foreign key (hesabin numarasi)
+    public AppUser? User { get; set; } // navigation property (hesabin kendisi)
 
     public ICollection<Profession> Professions { get; set; } = new List<Profession>();
     public ICollection<Treatment> Treatments { get; set; } = new List<Treatment>();
