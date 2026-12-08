@@ -27,7 +27,7 @@ public class Pet
     // identitydeki AppUser hesabina baglanilacak
     [Required]
     
-    //
+    public string OwnerId { get; set; } = string.Empty;
     public AppUser Owner { get; set; } = null!;
 
     public ICollection<Vaccination> Vaccinations { get; set; } = new List<Vaccination>();

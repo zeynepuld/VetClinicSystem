@@ -15,7 +15,7 @@ public class Vet
 
     // identitydeki AppUser hesabina baglanilacak
     public string? UserId { get; set; }
-    //
+    public AppUser? User { get; set; }
 
     public ICollection<Profession> Professions { get; set; } = new List<Profession>();
     public ICollection<Treatment> Treatments { get; set; } = new List<Treatment>();

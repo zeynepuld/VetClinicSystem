@@ -39,6 +39,14 @@ public class AppDbContext : IdentityDbContext<AppUser> // EF coreun DbContext si
             .HasOne(a => a.Vet).WithMany(v => v.Appointments)
             .OnDelete(DeleteBehavior.Restrict);
 
-        ////
+        modelBuilder.Entity<Pet>()
+            .HasOne(p => p.Owner).WithMany()
+            .HasForeignKey(p => p.OwnerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Vet>()
+            .HasOne(v => v.User).WithOne()
+            .HasForeignKey<Vet>(v => v.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
