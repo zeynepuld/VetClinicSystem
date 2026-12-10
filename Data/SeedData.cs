@@ -27,7 +27,7 @@ public static class SeedData
         }
 
         // admin hesabi
-        const string adminEmail = "b241210029@sakarya.edu.tr";
+        const string adminEmail = "zeynep.uludag2@ogr.sakarya.edu.tr";
         if (await userManager.FindByEmailAsync(adminEmail) == null)
         {
             var admin = new AppUser
@@ -52,7 +52,7 @@ public static class SeedData
             {
                 Name = "Veteriner Klinigi",
                 Address = "Serdivan, Sakarya",
-                Phone = "0264 000 00 00"
+                Phone = "0530 300 30 30"
             };
 
             foreach (var day in Enum.GetValues<DayOfWeek>())
@@ -73,11 +73,11 @@ public static class SeedData
         if (!await context.Treatments.AnyAsync())
         {
             context.Treatments.AddRange(
-                new Treatment { Name = "Genel Muayene", DurationMinutes = 30, Price = 500 },
-                new Treatment { Name = "Asi", DurationMinutes = 15, Price = 400 },
-                new Treatment { Name = "Kisirlastirma", DurationMinutes = 90, Price = 3000 },
-                new Treatment { Name = "Dis Temizligi", DurationMinutes = 60, Price = 1500 },
-                new Treatment { Name = "Tiras ve Bakim", DurationMinutes = 45, Price = 700 });
+                new Treatment { Name = "Genel Muayene", DurationMinutes = 30, Price = 550 },
+                new Treatment { Name = "Asi", DurationMinutes = 45, Price = 990 },
+                new Treatment { Name = "Kisirlastirma", DurationMinutes = 60, Price = 2000 },
+                new Treatment { Name = "Dis Temizligi", DurationMinutes = 60, Price = 1000 },
+                new Treatment { Name = "Tiras", DurationMinutes = 45, Price = 800 });
         }
 
         // ornek uzmanlik alanlari
@@ -101,7 +101,7 @@ public static class SeedData
             {
                 UserName = vetEmail,
                 Email = vetEmail,
-                FullName = "Ayse Kaya",
+                FullName = "Zeynep Yilmaz",
                 EmailConfirmed = true
             };
 
