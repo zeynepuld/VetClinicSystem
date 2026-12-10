@@ -11,6 +11,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+// uyelik sistemi. kullanici sinifi AppUser, rol sinifi hazir IdentityRole
 builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
 {
     // sau sifresini kabul etmesi iicin sifre kurallari duzenlendi
