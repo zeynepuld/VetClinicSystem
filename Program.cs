@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using VetClinicSystem.Models;
 using Microsoft.EntityFrameworkCore;
 using VetClinicSystem.Data;
+using VetClinicSystem.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,9 @@ builder.Services.AddControllersWithViews();
 // uygulamada AppDbContext servisi olacak ve SQL Server kullanacak. baglanti dizesi DefaultConnectionadli ayardan alinacak. Deger user-secretstan gelecek.
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// servisler: her istek icin bir ornek olusturulur (AppDbContext ile ayni omur)
+builder.Services.AddScoped<ITreatmentService, TreatmentService>();
 
 // uyelik sistemi. kullanici sinifi AppUser, rol sinifi hazir IdentityRole
 builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
