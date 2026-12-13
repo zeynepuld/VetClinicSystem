@@ -3,6 +3,9 @@ using VetClinicSystem.Models;
 using Microsoft.EntityFrameworkCore;
 using VetClinicSystem.Data;
 using VetClinicSystem.Services;
+using System.Globalization;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +17,15 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 // servisler: her istek icin bir ornek olusturulur (AppDbContext ile ayni omur)
 builder.Services.AddScoped<ITreatmentService, TreatmentService>();
+
+// model baglama hazir mesajlari ingilizce gelir ("The field X must be a number." gibi), turkce yapildi
+builder.Services.Configure<MvcOptions>(options =>
+{
+    options.ModelBindingMessageProvider.SetValueMustBeANumberAccessor(
+        name => $"{name} gecerli bir sayi olmalidir.");
+    options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor(
+        (value, name) => $"'{value}' degeri {name} icin gecersiz.");
+});
 
 // uyelik sistemi. kullanici sinifi AppUser, rol sinifi hazir IdentityRole
 builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
@@ -52,6 +64,16 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// kultur tr-TR'ye sabitlendi: sayilar 1.250,50 bicimiyle okunur ve yazilir (istemcideki dogrulama-tr.js ile ayni)
+var trCulture = new[] { new CultureInfo("tr-TR") };
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture("tr-TR"),
+    SupportedCultures = trCulture,
+    SupportedUICultures = trCulture
+});
+
 app.UseRouting();
 
 app.UseAuthentication();
