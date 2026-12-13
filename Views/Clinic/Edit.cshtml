@@ -1,0 +1,80 @@
+@model ClinicSettingsViewModel
+@{
+    ViewData["Title"] = "Klinik Ayarlari";
+}
+
+<h1 class="h3 mb-4">@ViewData["Title"]</h1>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<form asp-action="Edit" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Address" class="form-label"></label>
+                <input asp-for="Address" class="form-control" />
+                <span asp-validation-for="Address" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Phone" class="form-label"></label>
+                <input asp-for="Phone" class="form-control" />
+                <span asp-validation-for="Phone" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="h5 mt-3">Calisma Saatleri</h2>
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>Gun</th>
+                <th>Acilis</th>
+                <th>Kapanis</th>
+                <th>Kapali</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (int i = 0; i < Model.WorkingHours.Count; i++)
+            {
+                <tr>
+                    <td>
+                        @DayNames.Get(Model.WorkingHours[i].DayOfWeek)
+                        <input type="hidden" asp-for="WorkingHours[i].DayOfWeek" />
+                    </td>
+                    <td>
+                        <input asp-for="WorkingHours[i].OpenTime" type="time" asp-format="{0:HH:mm}" class="form-control" />
+                        <span asp-validation-for="WorkingHours[i].OpenTime" class="text-danger"></span>
+                    </td>
+                    <td>
+                        <input asp-for="WorkingHours[i].CloseTime" type="time" asp-format="{0:HH:mm}" class="form-control" />
+                        <span asp-validation-for="WorkingHours[i].CloseTime" class="text-danger"></span>
+                    </td>
+                    <td>
+                        <div class="form-check">
+                            <input asp-for="WorkingHours[i].IsClosed" class="form-check-input" />
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p class="text-muted small">Kapali isaretli gunlerde saatler saklanir ancak kullanilmaz.</p>
+
+    <button type="submit" class="btn btn-success">Kaydet</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
