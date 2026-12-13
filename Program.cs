@@ -18,6 +18,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // servisler: her istek icin bir ornek olusturulur (AppDbContext ile ayni omur)
 builder.Services.AddScoped<ITreatmentService, TreatmentService>();
 builder.Services.AddScoped<IVetService, VetService>();
+builder.Services.AddScoped<IAvailabilityService, AvailabilityService>();
 
 // model baglama hazir mesajlari ingilizce gelir ("The field X must be a number." gibi), turkce yapildi
 builder.Services.Configure<MvcOptions>(options =>

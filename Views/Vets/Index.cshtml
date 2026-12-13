@@ -38,6 +38,7 @@
                 <td>@string.Join(", ", v.Professions.OrderBy(p => p.Name).Select(p => p.Name))</td>
                 <td>@string.Join(", ", v.Treatments.OrderBy(t => t.Name).Select(t => t.Name))</td>
                 <td class="text-end text-nowrap">
+                    <a asp-action="Availability" asp-route-id="@v.Id" class="btn btn-sm btn-outline-primary">Musaitlik</a>
                     <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-secondary">Duzenle</a>
                     <a asp-action="Delete" asp-route-id="@v.Id" class="btn btn-sm btn-outline-danger">Sil</a>
                 </td>

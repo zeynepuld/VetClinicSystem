@@ -12,11 +12,14 @@ public class VetsController : Controller
 {
     private readonly IVetService _vetService;
     private readonly ITreatmentService _treatmentService;
+    private readonly IAvailabilityService _availabilityService;
 
-    public VetsController(IVetService vetService, ITreatmentService treatmentService)
+    public VetsController(IVetService vetService, ITreatmentService treatmentService,
+        IAvailabilityService availabilityService)
     {
         _vetService = vetService;
         _treatmentService = treatmentService;
+        _availabilityService = availabilityService;
     }
 
     // GET: /Vets
@@ -155,6 +158,86 @@ public class VetsController : Controller
 
         TempData["Success"] = "Veteriner ve giris hesabi silindi.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // GET: /Vets/Availability/5 -> veterinerin musaitlik saatleri ve ekleme formu
+    [HttpGet]
+    public async Task<IActionResult> Availability(int id)
+    {
+        var vet = await _vetService.GetByIdAsync(id);
+        if (vet == null)
+        {
+            return NotFound();
+        }
+
+        var model = new AvailabilityViewModel
+        {
+            VetId = vet.Id,
+            VetFullName = vet.FullName,
+            Availabilities = await _availabilityService.GetByVetAsync(vet.Id)
+        };
+        return View(model);
+    }
+
+    // POST: /Vets/AddAvailability
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddAvailability(AvailabilityViewModel model)
+    {
+        var vet = await _vetService.GetByIdAsync(model.VetId);
+        if (vet == null)
+        {
+            return NotFound();
+        }
+
+        // bitis baslangictan sonra olmali
+        if (ModelState.IsValid && model.EndTime <= model.StartTime)
+        {
+            ModelState.AddModelError(nameof(model.EndTime), "Bitis saati baslangic saatinden sonra olmalidir.");
+        }
+
+        // ayni gunde cakisan aralik olmamali
+        if (ModelState.IsValid && await _availabilityService.HasOverlapAsync(
+                model.VetId, model.DayOfWeek!.Value, model.StartTime!.Value, model.EndTime!.Value))
+        {
+            ModelState.AddModelError(string.Empty, "Bu gunde bu saatlerle cakisan bir musaitlik araligi zaten var.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            // hata varsa ayni sayfa, liste tekrar doldurularak gosterilir
+            model.VetFullName = vet.FullName;
+            model.Availabilities = await _availabilityService.GetByVetAsync(vet.Id);
+            return View(nameof(Availability), model);
+        }
+
+        await _availabilityService.AddAsync(new Availability
+        {
+            VetId = model.VetId,
+            DayOfWeek = model.DayOfWeek!.Value,
+            StartTime = model.StartTime!.Value,
+            EndTime = model.EndTime!.Value
+        });
+
+        TempData["Success"] = "Musaitlik araligi eklendi.";
+        return RedirectToAction(nameof(Availability), new { id = model.VetId });
+    }
+
+    // POST: /Vets/DeleteAvailability
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteAvailability(int vetId, int availabilityId)
+    {
+        var deleted = await _availabilityService.DeleteAsync(vetId, availabilityId);
+        if (deleted)
+        {
+            TempData["Success"] = "Musaitlik araligi silindi.";
+        }
+        else
+        {
+            TempData["Error"] = "Musaitlik araligi bulunamadi.";
+        }
+        return RedirectToAction(nameof(Availability), new { id = vetId });
     }
 
     // edit formundaki coklu secim kutularinin seceneklerini doldurur
