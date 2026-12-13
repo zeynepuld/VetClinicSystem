@@ -26,6 +26,18 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
+                        @* Yonetim menusu: sadece Admin rolundeki kullanici gorur *@
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Yonetim</a>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Treatments" asp-action="Index">Islemler</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Vets" asp-action="Index">Veterinerler</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Clinic" asp-action="Edit">Klinik Ayarlari</a></li>
+                                </ul>
+                            </li>
+                        }
                     </ul>
                     <ul class="navbar-nav">
                         @if (User.Identity?.IsAuthenticated == true)
