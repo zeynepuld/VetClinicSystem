@@ -1,0 +1,23 @@
+@model Vet
+@{
+    ViewData["Title"] = "Veteriner Sil";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+<p>Bu veterineri silmek istediginize emin misiniz? Veterinerin giris hesabi ve musaitlik saatleri de silinecek.</p>
+
+<dl class="row">
+    <dt class="col-sm-3">Ad Soyad</dt>
+    <dd class="col-sm-9">@Model.FullName</dd>
+
+    <dt class="col-sm-3">Unvan</dt>
+    <dd class="col-sm-9">@Model.Title</dd>
+
+    <dt class="col-sm-3">E-posta</dt>
+    <dd class="col-sm-9">@Model.User?.Email</dd>
+</dl>
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">Sil</button>
+    <a asp-action="Index" class="btn btn-secondary">Iptal</a>
+</form>

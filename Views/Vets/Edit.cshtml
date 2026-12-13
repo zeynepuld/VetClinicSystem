@@ -1,0 +1,54 @@
+@model VetEditViewModel
+@{
+    ViewData["Title"] = "Veteriner Duzenle";
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <h1 class="h3 mb-4">@ViewData["Title"]</h1>
+
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="Email" />
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input value="@Model.Email" class="form-control" disabled />
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="SelectedProfessionIds" class="form-label"></label>
+                <select asp-for="SelectedProfessionIds" asp-items="Model.ProfessionOptions"
+                        class="form-select" size="5"></select>
+                <div class="form-text">Birden fazla secmek icin Ctrl tusuna basili tutun.</div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="SelectedTreatmentIds" class="form-label"></label>
+                <select asp-for="SelectedTreatmentIds" asp-items="Model.TreatmentOptions"
+                        class="form-select" size="6"></select>
+                <div class="form-text">Birden fazla secmek icin Ctrl tusuna basili tutun.</div>
+            </div>
+
+            <button type="submit" class="btn btn-success">Kaydet</button>
+            <a asp-action="Index" class="btn btn-secondary">Iptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

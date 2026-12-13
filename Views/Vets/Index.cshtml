@@ -1,0 +1,52 @@
+@model IEnumerable<Vet>
+@{
+    ViewData["Title"] = "Veterinerler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    <a asp-action="Create" class="btn btn-primary">Yeni Veteriner</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Ad Soyad</th>
+            <th>Unvan</th>
+            <th>E-posta</th>
+            <th>Uzmanlik Alanlari</th>
+            <th>Yapabildigi Islemler</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var v in Model)
+        {
+            <tr>
+                <td>@v.FullName</td>
+                <td>@v.Title</td>
+                <td>@v.User?.Email</td>
+                <td>@string.Join(", ", v.Professions.OrderBy(p => p.Name).Select(p => p.Name))</td>
+                <td>@string.Join(", ", v.Treatments.OrderBy(t => t.Name).Select(t => t.Name))</td>
+                <td class="text-end text-nowrap">
+                    <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-secondary">Duzenle</a>
+                    <a asp-action="Delete" asp-route-id="@v.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">Kayitli veteriner yok.</p>
+}
