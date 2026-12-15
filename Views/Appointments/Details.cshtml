@@ -2,12 +2,29 @@
 @{
     ViewData["Title"] = "Randevu Detayi";
     var isMember = User.IsInRole("Member");
+    // controller servisin kurallarina gore doldurur
+    var canModify = ViewData["CanModify"] as bool? ?? false;
+    var tooLate = ViewData["TooLate"] as bool? ?? false;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">@ViewData["Title"]</h1>
-    <a asp-action="Index" class="btn btn-secondary">Listeye Don</a>
+    <div class="text-nowrap">
+        @if (canModify)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Duzenle</a>
+            <a asp-action="Cancel" asp-route-id="@Model.Id" class="btn btn-outline-danger">Iptal Et</a>
+        }
+        <a asp-action="Index" class="btn btn-secondary">Listeye Don</a>
+    </div>
 </div>
+
+@if (tooLate)
+{
+    <div class="alert alert-warning">
+        Randevuya 24 saatten az kaldigi icin degisiklik ve iptal yapilamaz. Lutfen klinigi arayin.
+    </div>
+}
 
 @if (TempData["Success"] != null)
 {

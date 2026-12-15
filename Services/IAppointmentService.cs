@@ -37,8 +37,15 @@ public interface IAppointmentService
     //   - Veterinarian degistiremez
     string? GetEditBlockReason(Appointment appointment, string role);
 
-    // GetEditBlockReason null ise true (butonlari gostermek icin kisa yol)
+    // iptal icin ayni kurallar, mesaj "iptal edilemez" ile biter
+    string? GetCancelBlockReason(Appointment appointment, string role);
+
+    // duzenleme ve iptal kurallari ayni oldugu icin: GetEditBlockReason null ise true (butonlari gostermek icin)
     bool CanModify(Appointment appointment, string role);
+
+    // Member icin: randevu aktif (Pending veya Approved), henuz baslamamis ama 24 saatten az kalmis mi?
+    // arayuzde butonlar yerine "klinigi arayin" notu gostermek icin
+    bool IsTooLateForMember(Appointment appointment, string role);
 
     // yeni randevu: kural 1-7 kontrol edilir, gecerse sure ve ucret islemden kopyalanir, durum Pending olur
     // basarili ise null, degilse hatanin yazilacagi alan ve mesaj doner
@@ -51,4 +58,8 @@ public interface IAppointmentService
     // basarili ise null, degilse hatanin yazilacagi alan ve mesaj doner (alan bos ise genel hata)
     Task<ValidationResult?> UpdateAsync(int id, int treatmentId, int vetId,
         DateOnly date, TimeOnly time, string userId, string role);
+
+    // randevu iptali: yetki, durum ve 24 saat (GetCancelBlockReason) kontrol edilir
+    // kayit silinmez, durum Cancelled olur. basarili ise null, degilse ekranda gosterilecek mesaj doner
+    Task<string?> CancelAsync(int id, string userId, string role);
 }

@@ -56,17 +56,33 @@ public class AppointmentsController : Controller
             Upcoming = appointments.Where(a => a.StartTime >= now).ToList(),
             Past = appointments.Where(a => a.StartTime < now).OrderByDescending(a => a.StartTime).ToList()
         };
+
+        // satirlardaki butonlar ve notlar icin kurallar servisten alinir:
+        // ModifiableIds -> Duzenle ve Iptal Et gosterilir, TooLateIds -> Member'a "klinigi arayin" notu gosterilir
+        ViewData["ModifiableIds"] = appointments
+            .Where(a => _appointmentService.CanModify(a, role))
+            .Select(a => a.Id)
+            .ToHashSet();
+        ViewData["TooLateIds"] = appointments
+            .Where(a => _appointmentService.IsTooLateForMember(a, role))
+            .Select(a => a.Id)
+            .ToHashSet();
+
         return View(model);
     }
 
     // GET: /Appointments/Details/5
     public async Task<IActionResult> Details(int id)
     {
-        var appointment = await _appointmentService.GetForViewAsync(id, CurrentUserId(), CurrentRole());
+        var role = CurrentRole();
+        var appointment = await _appointmentService.GetForViewAsync(id, CurrentUserId(), role);
         if (appointment == null)
         {
             return NotFound();
         }
+
+        ViewData["CanModify"] = _appointmentService.CanModify(appointment, role);
+        ViewData["TooLate"] = _appointmentService.IsTooLateForMember(appointment, role);
         return View(appointment);
     }
 
@@ -208,6 +224,57 @@ public class AppointmentsController : Controller
         FillEditInfo(model, appointment);
         await FillFormAsync(model, includePets: false);
         return View(model);
+    }
+
+    // GET: /Appointments/Cancel/5 -> onay sayfasi
+    [HttpGet]
+    [Authorize(Roles = "Admin,Member")]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var role = CurrentRole();
+
+        // baskasinin randevusu veya olmayan kayit: NotFound
+        var appointment = await _appointmentService.GetForManageAsync(id, CurrentUserId(), role);
+        if (appointment == null)
+        {
+            return NotFound();
+        }
+
+        // durum ve 24 saat kurali servisten gelir. izin yoksa mesajla detay sayfasina donulur
+        var blockReason = _appointmentService.GetCancelBlockReason(appointment, role);
+        if (blockReason != null)
+        {
+            TempData["Error"] = blockReason;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        return View(appointment);
+    }
+
+    // POST: /Appointments/Cancel/5
+    [HttpPost, ActionName("Cancel")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Member")]
+    public async Task<IActionResult> CancelConfirmed(int id)
+    {
+        var userId = CurrentUserId();
+        var role = CurrentRole();
+
+        if (await _appointmentService.GetForManageAsync(id, userId, role) == null)
+        {
+            return NotFound();
+        }
+
+        // yetki, durum ve 24 saat servis icinde tekrar kontrol edilir (onay sayfasi acikken sure dolmus olabilir)
+        var error = await _appointmentService.CancelAsync(id, userId, role);
+        if (error != null)
+        {
+            TempData["Error"] = error;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        TempData["Success"] = "Randevu iptal edildi.";
+        return RedirectToAction(nameof(Index));
     }
 
     // duzenleme formunun ustundeki bilgiler: hayvan (degistirilemez) ve yeni tarihin en gec olabilecegi gun

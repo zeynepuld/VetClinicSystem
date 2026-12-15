@@ -3,6 +3,9 @@
 @{
     // Admin ve Veterinarian tum randevulari gorur, onlar icin sahip sutunu gosterilir
     var showOwner = !User.IsInRole("Member");
+    // controller servisin kurallarina gore doldurur (parent view'in ViewData'si partial'a da gecer)
+    var modifiableIds = ViewData["ModifiableIds"] as HashSet<int> ?? new HashSet<int>();
+    var tooLateIds = ViewData["TooLateIds"] as HashSet<int> ?? new HashSet<int>();
 }
 
 <table class="table table-striped align-middle">
@@ -37,8 +40,21 @@
                 <td>@a.DurationMinutes</td>
                 <td>@a.Price.ToString("N2")</td>
                 <td><partial name="_StateBadge" model="a.State" /></td>
-                <td class="text-end text-nowrap">
-                    <a asp-action="Details" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                <td class="text-end">
+                    <div class="text-nowrap">
+                        <a asp-action="Details" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                        @if (modifiableIds.Contains(a.Id))
+                        {
+                            <a asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-secondary">Duzenle</a>
+                            <a asp-action="Cancel" asp-route-id="@a.Id" class="btn btn-sm btn-outline-danger">Iptal Et</a>
+                        }
+                    </div>
+                    @if (tooLateIds.Contains(a.Id))
+                    {
+                        <div class="small text-muted mt-1">
+                            Randevuya 24 saatten az kaldigi icin degisiklik ve iptal yapilamaz. Lutfen klinigi arayin.
+                        </div>
+                    }
                 </td>
             </tr>
         }

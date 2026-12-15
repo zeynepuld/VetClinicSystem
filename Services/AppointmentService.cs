@@ -87,9 +87,46 @@ public class AppointmentService : IAppointmentService
         return GetBlockReason(appointment, role, "degistirilemez");
     }
 
+    public string? GetCancelBlockReason(Appointment appointment, string role)
+    {
+        return GetBlockReason(appointment, role, "iptal edilemez");
+    }
+
     public bool CanModify(Appointment appointment, string role)
     {
         return GetEditBlockReason(appointment, role) == null;
+    }
+
+    public bool IsTooLateForMember(Appointment appointment, string role)
+    {
+        var now = DateTime.Now;
+        return role == "Member"
+            && (appointment.State == AppointmentState.Pending || appointment.State == AppointmentState.Approved)
+            && appointment.StartTime > now
+            && appointment.StartTime <= now.AddHours(24);
+    }
+
+    public async Task<string?> CancelAsync(int id, string userId, string role)
+    {
+        // kayit yetki filtresinden gecirilerek okunur
+        // (arayuzde bu durum once GetForManageAsync ile NotFound olarak yakalanir)
+        var appointment = await GetForManageAsync(id, userId, role);
+        if (appointment == null)
+        {
+            return "Randevu bulunamadi.";
+        }
+
+        // durum ve 24 saat kurali
+        var blockReason = GetCancelBlockReason(appointment, role);
+        if (blockReason != null)
+        {
+            return blockReason;
+        }
+
+        // iptal kaydi silmez, sadece durumunu degistirir
+        appointment.State = AppointmentState.Cancelled;
+        await _context.SaveChangesAsync();
+        return null;
     }
 
     public async Task<ValidationResult?> CreateAsync(int petId, int treatmentId, int vetId,
@@ -300,7 +337,7 @@ public class AppointmentService : IAppointmentService
         return null;
     }
 
-    // durum ve 24 saat kurali. action: mesajdaki fiil ("degistirilemez" veya ileride "iptal edilemez")
+    // durum ve 24 saat kurali. action: mesajdaki fiil ("degistirilemez" veya "iptal edilemez")
     private static string? GetBlockReason(Appointment appointment, string role, string action)
     {
         // Veterinarian ve bilinmeyen rol randevu degistiremez
