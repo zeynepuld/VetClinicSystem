@@ -1,0 +1,26 @@
+@model Vaccination
+@{
+    ViewData["Title"] = "Asi Kaydi Sil";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+<p>Bu asi kaydini silmek istediginize emin misiniz?</p>
+
+<dl class="row">
+    <dt class="col-sm-3">Hayvan</dt>
+    <dd class="col-sm-9">@Model.Pet.Name</dd>
+
+    <dt class="col-sm-3">Asi Adi</dt>
+    <dd class="col-sm-9">@Model.VaccineName</dd>
+
+    <dt class="col-sm-3">Yapildigi Tarih</dt>
+    <dd class="col-sm-9">@Model.AdministeredDate.ToString("dd.MM.yyyy")</dd>
+
+    <dt class="col-sm-3">Sonraki Doz</dt>
+    <dd class="col-sm-9">@Model.NextDueDate?.ToString("dd.MM.yyyy")</dd>
+</dl>
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">Sil</button>
+    <a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId" class="btn btn-secondary">Iptal</a>
+</form>

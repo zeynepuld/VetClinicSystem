@@ -1,0 +1,41 @@
+@model VaccinationViewModel
+@{
+    ViewData["Title"] = "Yeni Asi Kaydi";
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <h1 class="h3 mb-4">@ViewData["Title"] - @Model.PetName</h1>
+
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <input type="hidden" asp-for="PetId" />
+
+            <div class="mb-3">
+                <label asp-for="VaccineName" class="form-label"></label>
+                <input asp-for="VaccineName" class="form-control" placeholder="orn: Kuduz" />
+                <span asp-validation-for="VaccineName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="AdministeredDate" class="form-label"></label>
+                <input asp-for="AdministeredDate" type="date" class="form-control" />
+                <span asp-validation-for="AdministeredDate" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="NextDueDate" class="form-label"></label>
+                <input asp-for="NextDueDate" type="date" class="form-control" />
+                <div class="form-text">Tek dozluk asilarda bos birakin.</div>
+                <span asp-validation-for="NextDueDate" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success">Kaydet</button>
+            <a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId" class="btn btn-secondary">Iptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
