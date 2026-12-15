@@ -26,6 +26,19 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
+                        @* evcil hayvanlar: Member kendi hayvanlarini, Veterinarian tum hayvanlari gorur (Admin icin Yonetim menusunde) *@
+                        @if (User.IsInRole("Member"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Pets" asp-action="Index">Hayvanlarim</a>
+                            </li>
+                        }
+                        @if (User.IsInRole("Veterinarian"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Pets" asp-action="Index">Hayvanlar</a>
+                            </li>
+                        }
                         @* Yonetim menusu: sadece Admin rolundeki kullanici gorur *@
                         @if (User.IsInRole("Admin"))
                         {
@@ -35,6 +48,7 @@
                                     <li><a class="dropdown-item" asp-area="" asp-controller="Treatments" asp-action="Index">Islemler</a></li>
                                     <li><a class="dropdown-item" asp-area="" asp-controller="Vets" asp-action="Index">Veterinerler</a></li>
                                     <li><a class="dropdown-item" asp-area="" asp-controller="Clinic" asp-action="Edit">Klinik Ayarlari</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Pets" asp-action="Index">Hayvanlar</a></li>
                                 </ul>
                             </li>
                         }
