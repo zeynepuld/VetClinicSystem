@@ -76,7 +76,7 @@ public class AppointmentsController : Controller
     public async Task<IActionResult> Create()
     {
         var model = new AppointmentFormViewModel();
-        await FillFormAsync(model);
+        await FillFormAsync(model, includePets: true);
         return View(model);
     }
 
@@ -111,22 +111,127 @@ public class AppointmentsController : Controller
         }
 
         // hata varsa secenekler ve bilgi tablolari tekrar doldurulur
-        await FillFormAsync(model);
+        await FillFormAsync(model, includePets: true);
         return View(model);
     }
 
+    // GET: /Appointments/Edit/5
+    [HttpGet]
+    [Authorize(Roles = "Admin,Member")]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var role = CurrentRole();
+
+        // baskasinin randevusu veya olmayan kayit: NotFound
+        var appointment = await _appointmentService.GetForManageAsync(id, CurrentUserId(), role);
+        if (appointment == null)
+        {
+            return NotFound();
+        }
+
+        // durum ve 24 saat kurali servisten gelir. izin yoksa mesajla detay sayfasina donulur
+        var blockReason = _appointmentService.GetEditBlockReason(appointment, role);
+        if (blockReason != null)
+        {
+            TempData["Error"] = blockReason;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // form mevcut degerlerle dolu gelir
+        var model = new AppointmentFormViewModel
+        {
+            Id = appointment.Id,
+            TreatmentId = appointment.TreatmentId,
+            VetId = appointment.VetId,
+            Date = DateOnly.FromDateTime(appointment.StartTime),
+            Time = TimeOnly.FromDateTime(appointment.StartTime)
+        };
+        FillEditInfo(model, appointment);
+        await FillFormAsync(model, includePets: false);
+        return View(model);
+    }
+
+    // POST: /Appointments/Edit/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin,Member")]
+    public async Task<IActionResult> Edit(int id, AppointmentFormViewModel model)
+    {
+        if (id != model.Id)
+        {
+            return NotFound();
+        }
+
+        var userId = CurrentUserId();
+        var role = CurrentRole();
+
+        var appointment = await _appointmentService.GetForManageAsync(id, userId, role);
+        if (appointment == null)
+        {
+            return NotFound();
+        }
+
+        // form acikken durum degismis veya 24 saat siniri gecilmis olabilir
+        var blockReason = _appointmentService.GetEditBlockReason(appointment, role);
+        if (blockReason != null)
+        {
+            TempData["Error"] = blockReason;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // hayvan duzenleme formunda yok ve degistirilemez, Required kontrolu disinda tutulur
+        ModelState.Remove(nameof(model.PetId));
+
+        if (ModelState.IsValid)
+        {
+            // mesaj secimi icin: kaydetmeden once bir sey degisti mi?
+            var newStart = model.Date!.Value.ToDateTime(model.Time!.Value);
+            var changed = appointment.TreatmentId != model.TreatmentId
+                || appointment.VetId != model.VetId
+                || appointment.StartTime != newStart;
+
+            // yetki, durum, 24 saat ve kural 2-8 servis icinde tekrar kontrol edilir
+            var error = await _appointmentService.UpdateAsync(id, model.TreatmentId!.Value, model.VetId!.Value,
+                model.Date.Value, model.Time.Value, userId, role);
+            if (error == null)
+            {
+                TempData["Success"] = changed
+                    ? "Randevu guncellendi. Veteriner onayi bekleniyor."
+                    : "Degisiklik yapilmadi.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            ModelState.AddModelError(error.MemberNames.FirstOrDefault() ?? string.Empty, error.ErrorMessage ?? string.Empty);
+        }
+
+        // hata varsa hayvan adi ve en gec tarih formdan degil kayittan yazilir
+        FillEditInfo(model, appointment);
+        await FillFormAsync(model, includePets: false);
+        return View(model);
+    }
+
+    // duzenleme formunun ustundeki bilgiler: hayvan (degistirilemez) ve yeni tarihin en gec olabilecegi gun
+    private void FillEditInfo(AppointmentFormViewModel model, Appointment appointment)
+    {
+        model.PetName = CurrentRole() == "Member"
+            ? appointment.Pet.Name
+            : $"{appointment.Pet.Name} - {appointment.Pet.Owner.FullName} ({appointment.Pet.Owner.Email})";
+        model.MaxDate = DateOnly.FromDateTime(appointment.StartTime).AddDays(7);
+    }
+
     // formun acilir listelerini ve alttaki bilgi tablolarini doldurur
-    private async Task FillFormAsync(AppointmentFormViewModel model)
+    // includePets: duzenlemede hayvan secilmez, liste doldurulmaz
+    private async Task FillFormAsync(AppointmentFormViewModel model, bool includePets)
     {
         // hayvanlar: Member sadece kendi hayvanlarini, Admin tum hayvanlari sahibiyle gorur
-        if (CurrentRole() == "Admin")
+        if (includePets && CurrentRole() == "Admin")
         {
             var pets = await _petService.GetAllAsync();
             model.PetOptions = pets
                 .Select(p => new SelectListItem($"{p.Name} - {p.Owner.FullName} ({p.Owner.Email})", p.Id.ToString()))
                 .ToList();
         }
-        else
+        else if (includePets)
         {
             var pets = await _petService.GetByOwnerAsync(CurrentUserId());
             model.PetOptions = pets
