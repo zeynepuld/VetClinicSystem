@@ -20,6 +20,7 @@ builder.Services.AddScoped<ITreatmentService, TreatmentService>();
 builder.Services.AddScoped<IVetService, VetService>();
 builder.Services.AddScoped<IAvailabilityService, AvailabilityService>();
 builder.Services.AddScoped<IClinicService, ClinicService>();
+builder.Services.AddScoped<IPetService, PetService>();
 
 // model baglama hazir mesajlari ingilizce gelir ("The field X must be a number." gibi), turkce yapildi
 builder.Services.Configure<MvcOptions>(options =>
