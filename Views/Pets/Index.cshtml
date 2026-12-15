@@ -1,0 +1,71 @@
+@model IEnumerable<Pet>
+@{
+    var isMember = User.IsInRole("Member");
+    var isVet = User.IsInRole("Veterinarian");
+    // Admin ve Veterinarian tum hayvanlari gorur, onlar icin sahip sutunu gosterilir
+    var showOwner = !isMember;
+    ViewData["Title"] = isMember ? "Hayvanlarim" : "Hayvanlar";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    @if (!isVet)
+    {
+        <a asp-action="Create" class="btn btn-primary">Yeni Hayvan</a>
+    }
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Ad</th>
+            <th>Tur</th>
+            <th>Irk</th>
+            <th>Dogum Tarihi</th>
+            <th>Kilo (kg)</th>
+            @if (showOwner)
+            {
+                <th>Sahip</th>
+            }
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var p in Model)
+        {
+            <tr>
+                <td>@p.Name</td>
+                <td>@Html.DisplayFor(modelItem => p.PetType)</td>
+                <td>@p.Breed</td>
+                <td>@p.BirthDate.ToString("dd.MM.yyyy")</td>
+                <td>@p.WeightKg.ToString("N2")</td>
+                @if (showOwner)
+                {
+                    <td>@p.Owner?.FullName</td>
+                }
+                <td class="text-end text-nowrap">
+                    <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                    @if (!isVet)
+                    {
+                        <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">Duzenle</a>
+                        <a asp-action="Delete" asp-route-id="@p.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">Kayitli evcil hayvan yok.</p>
+}

@@ -1,0 +1,65 @@
+@model PetViewModel
+@{
+    ViewData["Title"] = "Yeni Hayvan";
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <h1 class="h3 mb-4">@ViewData["Title"]</h1>
+
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            @* sahip secimi sadece Admin icin. Member'in ekledigi hayvanin sahibi kendisidir *@
+            @if (User.IsInRole("Admin"))
+            {
+                <div class="mb-3">
+                    <label asp-for="OwnerId" class="form-label"></label>
+                    <select asp-for="OwnerId" asp-items="Model.OwnerOptions" class="form-select">
+                        <option value="">-- Sahip secin --</option>
+                    </select>
+                    <span asp-validation-for="OwnerId" class="text-danger"></span>
+                </div>
+            }
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="PetType" class="form-label"></label>
+                <select asp-for="PetType" asp-items="Html.GetEnumSelectList<PetType>()" class="form-select">
+                    <option value="">-- Tur secin --</option>
+                </select>
+                <span asp-validation-for="PetType" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Breed" class="form-label"></label>
+                <input asp-for="Breed" class="form-control" />
+                <span asp-validation-for="Breed" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="BirthDate" class="form-label"></label>
+                <input asp-for="BirthDate" type="date" class="form-control" />
+                <span asp-validation-for="BirthDate" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="WeightKg" class="form-label"></label>
+                <input asp-for="WeightKg" class="form-control" placeholder="orn: 4,5" />
+                <span asp-validation-for="WeightKg" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success">Kaydet</button>
+            <a asp-action="Index" class="btn btn-secondary">Iptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,77 @@
+@model Pet
+@{
+    ViewData["Title"] = "Hayvan Detayi";
+    var isMember = User.IsInRole("Member");
+    var isVet = User.IsInRole("Veterinarian");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"] - @Model.Name</h1>
+    <div class="text-nowrap">
+        @if (!isVet)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Duzenle</a>
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Sil</a>
+        }
+        <a asp-action="Index" class="btn btn-secondary">Listeye Don</a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<dl class="row">
+    <dt class="col-sm-3">Ad</dt>
+    <dd class="col-sm-9">@Model.Name</dd>
+
+    <dt class="col-sm-3">Tur</dt>
+    <dd class="col-sm-9">@Html.DisplayFor(m => m.PetType)</dd>
+
+    <dt class="col-sm-3">Irk</dt>
+    <dd class="col-sm-9">@Model.Breed</dd>
+
+    <dt class="col-sm-3">Dogum Tarihi</dt>
+    <dd class="col-sm-9">@Model.BirthDate.ToString("dd.MM.yyyy")</dd>
+
+    <dt class="col-sm-3">Kilo (kg)</dt>
+    <dd class="col-sm-9">@Model.WeightKg.ToString("N2")</dd>
+
+    @if (!isMember)
+    {
+        <dt class="col-sm-3">Sahip</dt>
+        <dd class="col-sm-9">@Model.Owner.FullName (@Model.Owner.Email)</dd>
+    }
+</dl>
+
+<h2 class="h5 mt-4">Asi Kayitlari</h2>
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Asi Adi</th>
+            <th>Yapildigi Tarih</th>
+            <th>Sonraki Doz</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var v in Model.Vaccinations)
+        {
+            <tr>
+                <td>@v.VaccineName</td>
+                <td>@v.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                <td>@v.NextDueDate?.ToString("dd.MM.yyyy")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (!Model.Vaccinations.Any())
+{
+    <p class="text-muted">Kayitli asi yok.</p>
+}
