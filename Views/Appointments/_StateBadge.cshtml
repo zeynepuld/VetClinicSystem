@@ -1,0 +1,13 @@
+@model AppointmentState
+@* randevu durumunu Display adiyla ve renkli rozetle gosterir *@
+@{
+    var badgeClass = Model switch
+    {
+        AppointmentState.Pending => "bg-warning text-dark",
+        AppointmentState.Approved => "bg-success",
+        AppointmentState.Rejected => "bg-danger",
+        AppointmentState.Completed => "bg-primary",
+        _ => "bg-secondary" // Cancelled
+    };
+}
+<span class="badge @badgeClass">@Html.DisplayFor(m => m)</span>

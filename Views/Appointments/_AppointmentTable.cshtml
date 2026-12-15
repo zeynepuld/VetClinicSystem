@@ -1,0 +1,46 @@
+@model List<Appointment>
+@* Index'teki yaklasan ve gecmis bolumlerinin ortak tablosu *@
+@{
+    // Admin ve Veterinarian tum randevulari gorur, onlar icin sahip sutunu gosterilir
+    var showOwner = !User.IsInRole("Member");
+}
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Tarih/Saat</th>
+            <th>Hayvan</th>
+            @if (showOwner)
+            {
+                <th>Sahip</th>
+            }
+            <th>Islem</th>
+            <th>Veteriner</th>
+            <th>Sure (dk)</th>
+            <th>Ucret (TL)</th>
+            <th>Durum</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var a in Model)
+        {
+            <tr>
+                <td class="text-nowrap">@a.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                <td>@a.Pet.Name</td>
+                @if (showOwner)
+                {
+                    <td>@a.Pet.Owner?.FullName</td>
+                }
+                <td>@a.Treatment.Name</td>
+                <td>@a.Vet.FullName</td>
+                <td>@a.DurationMinutes</td>
+                <td>@a.Price.ToString("N2")</td>
+                <td><partial name="_StateBadge" model="a.State" /></td>
+                <td class="text-end text-nowrap">
+                    <a asp-action="Details" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,0 +1,61 @@
+@model AppointmentFormViewModel
+@* randevu formlarinin altindaki bilgi tablolari (sadece okunur):
+   klinik calisma saatleri ve veterinerlerin haftalik musaitlikleri ile yaptiklari islemler *@
+
+<div class="row mt-5">
+    <div class="col-md-4">
+        <h2 class="h5">Klinik Calisma Saatleri</h2>
+        <table class="table table-sm table-striped">
+            <thead>
+                <tr>
+                    <th>Gun</th>
+                    <th>Saatler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var w in Model.WorkingHours)
+                {
+                    <tr>
+                        <td>@DayNames.Get(w.DayOfWeek)</td>
+                        <td>@(w.IsClosed ? "Kapali" : $"{w.OpenTime.ToString("HH:mm")} - {w.CloseTime.ToString("HH:mm")}")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="col-md-8">
+        <h2 class="h5">Veterinerler</h2>
+        <table class="table table-sm table-striped align-top">
+            <thead>
+                <tr>
+                    <th>Veteriner</th>
+                    <th>Haftalik Musaitlik</th>
+                    <th>Yaptigi Islemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var v in Model.Vets)
+                {
+                    <tr>
+                        <td>@v.FullName</td>
+                        <td>
+                            @if (v.Availabilities.Any())
+                            {
+                                @foreach (var a in v.Availabilities.OrderBy(a => DayNames.Order(a.DayOfWeek)).ThenBy(a => a.StartTime))
+                                {
+                                    <div>@DayNames.Get(a.DayOfWeek) @a.StartTime.ToString("HH:mm") - @a.EndTime.ToString("HH:mm")</div>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">Tanimli degil</span>
+                            }
+                        </td>
+                        <td>@string.Join(", ", v.Treatments.OrderBy(t => t.Name).Select(t => t.Name))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

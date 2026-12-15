@@ -1,0 +1,78 @@
+@model AppointmentFormViewModel
+@{
+    ViewData["Title"] = "Yeni Randevu";
+}
+
+<h1 class="h3 mb-4">@ViewData["Title"]</h1>
+
+@if (!Model.PetOptions.Any())
+{
+    @* secilebilecek hayvan yoksa form yerine yonlendirme gosterilir *@
+    <div class="alert alert-info">
+        Once bir hayvan ekleyin.
+        <a asp-controller="Pets" asp-action="Create" class="alert-link">Yeni hayvan ekle</a>
+    </div>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-6">
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="PetId" class="form-label"></label>
+                    <select asp-for="PetId" asp-items="Model.PetOptions" class="form-select">
+                        <option value="">-- Hayvan secin --</option>
+                    </select>
+                    <span asp-validation-for="PetId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="TreatmentId" class="form-label"></label>
+                    <select asp-for="TreatmentId" asp-items="Model.TreatmentOptions" class="form-select">
+                        <option value="">-- Islem secin --</option>
+                    </select>
+                    <span asp-validation-for="TreatmentId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="VetId" class="form-label"></label>
+                    <select asp-for="VetId" asp-items="Model.VetOptions" class="form-select">
+                        <option value="">-- Veteriner secin --</option>
+                    </select>
+                    <span asp-validation-for="VetId" class="text-danger"></span>
+                </div>
+
+                <div class="row">
+                    <div class="col-sm-6 mb-3">
+                        <label asp-for="Date" class="form-label"></label>
+                        <input asp-for="Date" type="date" class="form-control" />
+                        <span asp-validation-for="Date" class="text-danger"></span>
+                    </div>
+                    <div class="col-sm-6 mb-3">
+                        <label asp-for="Time" class="form-label"></label>
+                        <select asp-for="Time" asp-items="Model.TimeOptions" class="form-select">
+                            <option value="">-- Saat secin --</option>
+                        </select>
+                        <span asp-validation-for="Time" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <p class="text-muted small">
+                    Randevu, klinik calisma saatleri ve veterinerin musaitlik araligi icinde bitmelidir.
+                    Veterinerin secilen islemi yapiyor olmasi gerekir (asagidaki tablolara bakin).
+                </p>
+
+                <button type="submit" class="btn btn-success">Randevu Al</button>
+                <a asp-action="Index" class="btn btn-secondary">Iptal</a>
+            </form>
+        </div>
+    </div>
+}
+
+<partial name="_ScheduleInfo" model="Model" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

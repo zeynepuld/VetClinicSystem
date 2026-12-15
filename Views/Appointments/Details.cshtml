@@ -1,0 +1,56 @@
+@model Appointment
+@{
+    ViewData["Title"] = "Randevu Detayi";
+    var isMember = User.IsInRole("Member");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    <a asp-action="Index" class="btn btn-secondary">Listeye Don</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<dl class="row">
+    <dt class="col-sm-3">Tarih</dt>
+    <dd class="col-sm-9">@Model.StartTime.ToString("dd.MM.yyyy") (@DayNames.Get(Model.StartTime.DayOfWeek))</dd>
+
+    <dt class="col-sm-3">Saat</dt>
+    <dd class="col-sm-9">@Model.StartTime.ToString("HH:mm") - @Model.StartTime.AddMinutes(Model.DurationMinutes).ToString("HH:mm")</dd>
+
+    <dt class="col-sm-3">Hayvan</dt>
+    <dd class="col-sm-9">
+        <a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId">@Model.Pet.Name</a>
+    </dd>
+
+    @if (!isMember)
+    {
+        <dt class="col-sm-3">Sahip</dt>
+        <dd class="col-sm-9">@Model.Pet.Owner.FullName (@Model.Pet.Owner.Email)</dd>
+    }
+
+    <dt class="col-sm-3">Islem</dt>
+    <dd class="col-sm-9">@Model.Treatment.Name</dd>
+
+    <dt class="col-sm-3">Veteriner</dt>
+    <dd class="col-sm-9">@Model.Vet.FullName</dd>
+
+    <dt class="col-sm-3">Sure (dk)</dt>
+    <dd class="col-sm-9">@Model.DurationMinutes</dd>
+
+    <dt class="col-sm-3">Ucret (TL)</dt>
+    <dd class="col-sm-9">@Model.Price.ToString("N2")</dd>
+
+    <dt class="col-sm-3">Durum</dt>
+    <dd class="col-sm-9"><partial name="_StateBadge" model="Model.State" /></dd>
+
+    <dt class="col-sm-3">Olusturulma</dt>
+    <dd class="col-sm-9">@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</dd>
+</dl>

@@ -1,0 +1,44 @@
+@model AppointmentIndexViewModel
+@{
+    var isMember = User.IsInRole("Member");
+    // randevu olusturma: Admin ve Member (Veterinarian sadece gorur)
+    var canCreate = isMember || User.IsInRole("Admin");
+    ViewData["Title"] = isMember ? "Randevularim" : "Randevular";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    @if (canCreate)
+    {
+        <a asp-action="Create" class="btn btn-primary">Yeni Randevu</a>
+    }
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<h2 class="h5 mt-4">Yaklasan Randevular</h2>
+@if (Model.Upcoming.Any())
+{
+    <partial name="_AppointmentTable" model="Model.Upcoming" />
+}
+else
+{
+    <p class="text-muted">Yaklasan randevu yok.</p>
+}
+
+<h2 class="h5 mt-4">Gecmis Randevular</h2>
+@if (Model.Past.Any())
+{
+    <partial name="_AppointmentTable" model="Model.Past" />
+}
+else
+{
+    <p class="text-muted">Gecmis randevu yok.</p>
+}
