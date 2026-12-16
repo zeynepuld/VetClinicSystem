@@ -1,0 +1,57 @@
+@model ExamNoteViewModel
+@{
+    ViewData["Title"] = "Randevuyu Tamamla";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<div class="row">
+    <div class="col-md-7">
+        @* randevu ozeti, sadece gosterim *@
+        <dl class="row">
+            <dt class="col-sm-3">Hayvan</dt>
+            <dd class="col-sm-9">@Model.PetName</dd>
+
+            <dt class="col-sm-3">Sahip</dt>
+            <dd class="col-sm-9">@Model.OwnerName</dd>
+
+            <dt class="col-sm-3">Islem</dt>
+            <dd class="col-sm-9">@Model.TreatmentName</dd>
+
+            <dt class="col-sm-3">Tarih</dt>
+            <dd class="col-sm-9">@Model.StartTime.ToString("dd.MM.yyyy HH:mm")</dd>
+        </dl>
+
+        <h2 class="h5 mt-3">Muayene Notu</h2>
+        <form asp-action="Complete" asp-route-id="@Model.AppointmentId" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <input type="hidden" asp-for="AppointmentId" />
+
+            <div class="mb-3">
+                <label asp-for="Diagnosis" class="form-label"></label>
+                <textarea asp-for="Diagnosis" class="form-control" rows="4"></textarea>
+                <span asp-validation-for="Diagnosis" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="TreatmentPlan" class="form-label"></label>
+                <textarea asp-for="TreatmentPlan" class="form-control" rows="4"></textarea>
+                <span asp-validation-for="TreatmentPlan" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="WeightKg" class="form-label"></label>
+                <input asp-for="WeightKg" class="form-control" placeholder="orn: 4,5" />
+                <div class="form-text">Bos birakilabilir. Girilirse hayvanin kayitli kilosu da guncellenir.</div>
+                <span asp-validation-for="WeightKg" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-success">Tamamla</button>
+            <a asp-action="Details" asp-route-id="@Model.AppointmentId" class="btn btn-secondary">Iptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -8,6 +8,8 @@
     // rozetler icin: sonraki doz bugunden once ise Gecikmis, bugun ile 30 gun sonrasi arasindaysa Yaklasan
     var today = DateOnly.FromDateTime(DateTime.Today);
     var soonLimit = today.AddDays(30);
+    // tamamlanmis randevular ve muayene notlari, en yeni once (controller doldurur)
+    var history = ViewData["History"] as List<Appointment> ?? new List<Appointment>();
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -106,4 +108,53 @@
 @if (!Model.Vaccinations.Any())
 {
     <p class="text-muted">Kayitli asi yok.</p>
+}
+
+@* tamamlanmis randevular ve muayene notlari, sadece okunur *@
+<h2 class="h5 mt-4">Muayene Gecmisi</h2>
+
+@if (history.Any())
+{
+    <table class="table table-striped align-top">
+        <thead>
+            <tr>
+                <th>Tarih</th>
+                <th>Islem</th>
+                <th>Veteriner</th>
+                <th>Muayene Notu</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var a in history)
+            {
+                <tr>
+                    <td class="text-nowrap">@a.StartTime.ToString("dd.MM.yyyy")</td>
+                    <td>@a.Treatment.Name</td>
+                    <td>@a.Vet.FullName</td>
+                    <td>
+                        @if (a.ExamNote != null)
+                        {
+                            <div style="white-space: pre-line"><strong>Tani:</strong> @a.ExamNote.Diagnosis</div>
+                            @if (!string.IsNullOrEmpty(a.ExamNote.TreatmentPlan))
+                            {
+                                <div style="white-space: pre-line"><strong>Tedavi plani:</strong> @a.ExamNote.TreatmentPlan</div>
+                            }
+                            @if (a.ExamNote.WeightKg.HasValue)
+                            {
+                                <div><strong>Kilo:</strong> @a.ExamNote.WeightKg.Value.ToString("N2") kg</div>
+                            }
+                        }
+                        else
+                        {
+                            <span class="text-muted">Not yok</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p class="text-muted">Tamamlanmis randevu yok.</p>
 }

@@ -41,6 +41,9 @@
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-area="" asp-controller="Pets" asp-action="Index">Hayvanlar</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Appointments" asp-action="Index">Randevularim</a>
+                            </li>
                         }
                         @* Yonetim menusu: sadece Admin rolundeki kullanici gorur *@
                         @if (User.IsInRole("Admin"))

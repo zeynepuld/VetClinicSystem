@@ -15,11 +15,14 @@ namespace VetClinicSystem.Controllers;
 public class PetsController : Controller
 {
     private readonly IPetService _petService;
+    private readonly IAppointmentService _appointmentService;
     private readonly UserManager<AppUser> _userManager;
 
-    public PetsController(IPetService petService, UserManager<AppUser> userManager)
+    public PetsController(IPetService petService, IAppointmentService appointmentService,
+        UserManager<AppUser> userManager)
     {
         _petService = petService;
+        _appointmentService = appointmentService;
         _userManager = userManager;
     }
 
@@ -53,6 +56,9 @@ public class PetsController : Controller
         {
             return NotFound();
         }
+
+        // hayvani gorebilen herkes muayene gecmisini de gorur (erisim yukarida hayvan icin kontrol edildi)
+        ViewData["History"] = await _appointmentService.GetHistoryForPetAsync(pet.Id);
         return View(pet);
     }
 
@@ -216,10 +222,10 @@ public class PetsController : Controller
             return NotFound();
         }
 
-        // randevusu olan hayvan silinmez, mesaj gosterilir
+        // bekleyen, onaylanmis veya tamamlanmis randevusu olan hayvan silinmez, mesaj gosterilir
         if (await _petService.HasAppointmentsAsync(id))
         {
-            TempData["Error"] = "Bu hayvana ait randevular oldugu icin silinemez.";
+            TempData["Error"] = "Bu hayvanin bekleyen, onaylanmis veya tamamlanmis randevulari oldugu icin silinemez.";
             return RedirectToAction(nameof(Index));
         }
 

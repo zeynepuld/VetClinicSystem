@@ -112,7 +112,81 @@ public class AppointmentsController : Controller
         ViewData["TooLate"] = _appointmentService.IsTooLateForMember(appointment, role);
         ViewData["CanApprove"] = _appointmentService.CanApprove(appointment, userId, role);
         ViewData["CanReject"] = _appointmentService.CanReject(appointment, userId, role);
+        ViewData["CanComplete"] = _appointmentService.CanComplete(appointment, userId, role);
         return View(appointment);
+    }
+
+    // GET: /Appointments/Complete/5 -> randevu ozeti ve muayene notu formu
+    [HttpGet]
+    [Authorize(Roles = "Veterinarian")]
+    public async Task<IActionResult> Complete(int id)
+    {
+        var userId = CurrentUserId();
+        var role = CurrentRole();
+
+        // baska veterinerin randevusu veya olmayan kayit: NotFound
+        var appointment = await _appointmentService.GetForViewAsync(id, userId, role);
+        if (appointment == null)
+        {
+            return NotFound();
+        }
+
+        // kural servisten gelir (sadece kendi randevusu, Approved ve gunu gelmis)
+        if (!_appointmentService.CanComplete(appointment, userId, role))
+        {
+            TempData["Error"] = "Bu randevu tamamlanamaz. Sadece onaylanmis ve gunu gelmis randevular tamamlanabilir.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var model = new ExamNoteViewModel { AppointmentId = appointment.Id };
+        FillSummary(model, appointment);
+        return View(model);
+    }
+
+    // POST: /Appointments/Complete/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Veterinarian")]
+    public async Task<IActionResult> Complete(int id, ExamNoteViewModel model)
+    {
+        if (id != model.AppointmentId)
+        {
+            return NotFound();
+        }
+
+        var userId = CurrentUserId();
+        var role = CurrentRole();
+
+        var appointment = await _appointmentService.GetForViewAsync(id, userId, role);
+        if (appointment == null)
+        {
+            return NotFound();
+        }
+
+        // form acikken durum degismis olabilir (ornegin randevu iptal edildi)
+        if (!_appointmentService.CanComplete(appointment, userId, role))
+        {
+            TempData["Error"] = "Bu randevu tamamlanamaz. Sadece onaylanmis ve gunu gelmis randevular tamamlanabilir.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        if (ModelState.IsValid)
+        {
+            // durum, muayene notu ve hayvanin kilosu servis icinde birlikte kaydedilir
+            var error = await _appointmentService.CompleteAsync(id, userId, role,
+                model.Diagnosis, model.TreatmentPlan, model.WeightKg);
+            if (error == null)
+            {
+                TempData["Success"] = "Randevu tamamlandi.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            ModelState.AddModelError(string.Empty, error);
+        }
+
+        // ozet formdan degil kayittan yazilir
+        FillSummary(model, appointment);
+        return View(model);
     }
 
     // POST: /Appointments/Approve/5 (onay sayfasi yok, butondan dogrudan gelir)
@@ -359,6 +433,15 @@ public class AppointmentsController : Controller
 
         TempData["Success"] = "Randevu iptal edildi.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // tamamlama formunun ustundeki randevu ozeti
+    private static void FillSummary(ExamNoteViewModel model, Appointment appointment)
+    {
+        model.PetName = appointment.Pet.Name;
+        model.OwnerName = $"{appointment.Pet.Owner.FullName} ({appointment.Pet.Owner.Email})";
+        model.TreatmentName = appointment.Treatment.Name;
+        model.StartTime = appointment.StartTime;
     }
 
     // duzenleme formunun ustundeki bilgiler: hayvan (degistirilemez) ve yeni tarihin en gec olabilecegi gun
