@@ -1,11 +1,13 @@
 @model List<Appointment>
-@* Index'teki yaklasan ve gecmis bolumlerinin ortak tablosu *@
+@* Index'teki onay bekleyen, yaklasan ve gecmis bolumlerinin ortak tablosu *@
 @{
-    // Admin ve Veterinarian tum randevulari gorur, onlar icin sahip sutunu gosterilir
+    // Admin ve Veterinarian icin sahip sutunu gosterilir
     var showOwner = !User.IsInRole("Member");
     // controller servisin kurallarina gore doldurur (parent view'in ViewData'si partial'a da gecer)
     var modifiableIds = ViewData["ModifiableIds"] as HashSet<int> ?? new HashSet<int>();
     var tooLateIds = ViewData["TooLateIds"] as HashSet<int> ?? new HashSet<int>();
+    var approvableIds = ViewData["ApprovableIds"] as HashSet<int> ?? new HashSet<int>();
+    var rejectableIds = ViewData["RejectableIds"] as HashSet<int> ?? new HashSet<int>();
 }
 
 <table class="table table-striped align-middle">
@@ -47,6 +49,19 @@
                         {
                             <a asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-secondary">Duzenle</a>
                             <a asp-action="Cancel" asp-route-id="@a.Id" class="btn btn-sm btn-outline-danger">Iptal Et</a>
+                        }
+                        @if (approvableIds.Contains(a.Id))
+                        {
+                            <form asp-action="Approve" asp-route-id="@a.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                            </form>
+                        }
+                        @if (rejectableIds.Contains(a.Id))
+                        {
+                            <form asp-action="Reject" asp-route-id="@a.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Randevu reddedilsin mi?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Reddet</button>
+                            </form>
                         }
                     </div>
                     @if (tooLateIds.Contains(a.Id))

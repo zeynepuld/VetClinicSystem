@@ -1,8 +1,10 @@
 // randevular (Appointment) icin veritabani islemlerini ve randevu kurallarini tanimlar
 // tum kurallar burada uygulanir; controller (ileride REST API ve MCP de) sadece bu servisi cagirir
 // erisim kurallari:
-//   gorme               -> Admin ve Veterinarian tum randevular, Member sadece kendi hayvanlarinin randevulari
+//   gorme               -> Admin tum randevular, Veterinarian sadece kendi randevulari,
+//                          Member sadece kendi hayvanlarinin randevulari
 //   olusturma/duzenleme -> Admin tum hayvanlar, Member sadece kendi hayvanlari, Veterinarian hicbiri
+//   onay/red/tamamlama  -> sadece randevunun veterineri
 using System.ComponentModel.DataAnnotations;
 using VetClinicSystem.Models;
 
@@ -13,10 +15,21 @@ public interface IAppointmentService
     // uyenin kendi hayvanlarinin randevulari, baslangic zamanina gore (en yakin once)
     Task<List<Appointment>> GetByOwnerAsync(string ownerId);
 
-    // tum randevular sahip bilgisiyle, baslangic zamanina gore (en yakin once). Admin ve Veterinarian icin
+    // tum randevular sahip bilgisiyle, baslangic zamanina gore (en yakin once). Admin icin
     Task<List<Appointment>> GetAllAsync();
 
-    // randevuyu hayvan, sahip, islem ve veterinerle getirir
+    // giris yapan veterinerin Vet kaydi (hesabin UserId'si ile), yoksa null
+    Task<Vet?> GetVetByUserIdAsync(string userId);
+
+    // giris yapan veterinerin kendi randevulari sahip bilgisiyle, baslangic zamanina gore (en yakin once)
+    // hesaba bagli Vet kaydi yoksa bos liste
+    Task<List<Appointment>> GetByVetUserAsync(string userId);
+
+    // hayvanin tamamlanmis randevulari muayene notlariyla, en yeni once (hayvan detay sayfasi icin)
+    // erisim kontrolu yapmaz: cagiran once hayvani yetki filtresiyle getirmis olmali
+    Task<List<Appointment>> GetHistoryForPetAsync(int petId);
+
+    // randevuyu hayvan, sahip, islem, veteriner ve muayene notuyla getirir
     // kayit yoksa veya kullanicinin gorme yetkisi yoksa null doner (iki durum birbirinden ayirt edilemez)
     Task<Appointment?> GetForViewAsync(int id, string userId, string role);
 
@@ -62,4 +75,23 @@ public interface IAppointmentService
     // randevu iptali: yetki, durum ve 24 saat (GetCancelBlockReason) kontrol edilir
     // kayit silinmez, durum Cancelled olur. basarili ise null, degilse ekranda gosterilecek mesaj doner
     Task<string?> CancelAsync(int id, string userId, string role);
+
+    // --- veteriner paneli: sadece randevunun veterineri, basarili ise null, degilse ekranda gosterilecek mesaj ---
+
+    // ekranda buton gostermek icin senkron kontroller (veritabanina gitmez; randevu Vet ile yuklenmis olmali)
+    bool CanApprove(Appointment appointment, string userId, string role);
+    bool CanReject(Appointment appointment, string userId, string role);
+    bool CanComplete(Appointment appointment, string userId, string role);
+
+    // sadece Pending ve baslangici gelecekte ise -> Approved
+    Task<string?> ApproveAsync(int id, string userId, string role);
+
+    // sadece Pending ise -> Rejected
+    Task<string?> RejectAsync(int id, string userId, string role);
+
+    // sadece Approved ve randevu gunu bugun veya gecmisse -> Completed
+    // ayni kayitta (tek SaveChanges) muayene notu olusturulur. bir randevunun en fazla bir notu olabilir
+    // kilo girildiyse hayvanin kilosu da bu degerle guncellenir
+    Task<string?> CompleteAsync(int id, string userId, string role,
+        string diagnosis, string? treatmentPlan, decimal? weightKg);
 }

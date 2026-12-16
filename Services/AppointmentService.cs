@@ -38,6 +38,43 @@ public class AppointmentService : IAppointmentService
             .ToListAsync();
     }
 
+    public async Task<Vet?> GetVetByUserIdAsync(string userId)
+    {
+        return await _context.Vets
+            .AsNoTracking()
+            .FirstOrDefaultAsync(v => v.UserId == userId);
+    }
+
+    public async Task<List<Appointment>> GetByVetUserAsync(string userId)
+    {
+        var vet = await GetVetByUserIdAsync(userId);
+        if (vet == null)
+        {
+            return new List<Appointment>();
+        }
+
+        return await _context.Appointments
+            .AsNoTracking()
+            .Include(a => a.Pet).ThenInclude(p => p.Owner)
+            .Include(a => a.Treatment)
+            .Include(a => a.Vet)
+            .Where(a => a.VetId == vet.Id)
+            .OrderBy(a => a.StartTime)
+            .ToListAsync();
+    }
+
+    public async Task<List<Appointment>> GetHistoryForPetAsync(int petId)
+    {
+        return await _context.Appointments
+            .AsNoTracking()
+            .Include(a => a.Treatment)
+            .Include(a => a.Vet)
+            .Include(a => a.ExamNote)
+            .Where(a => a.PetId == petId && a.State == AppointmentState.Completed)
+            .OrderByDescending(a => a.StartTime)
+            .ToListAsync();
+    }
+
     public async Task<Appointment?> GetForViewAsync(int id, string userId, string role)
     {
         return await ViewableBy(userId, role)
@@ -45,6 +82,7 @@ public class AppointmentService : IAppointmentService
             .Include(a => a.Pet).ThenInclude(p => p.Owner)
             .Include(a => a.Treatment)
             .Include(a => a.Vet)
+            .Include(a => a.ExamNote)
             .FirstOrDefaultAsync(a => a.Id == id);
     }
 
@@ -125,6 +163,113 @@ public class AppointmentService : IAppointmentService
 
         // iptal kaydi silmez, sadece durumunu degistirir
         appointment.State = AppointmentState.Cancelled;
+        await _context.SaveChangesAsync();
+        return null;
+    }
+
+    public bool CanApprove(Appointment appointment, string userId, string role)
+    {
+        return GetApproveBlockReason(appointment, userId, role) == null;
+    }
+
+    public bool CanReject(Appointment appointment, string userId, string role)
+    {
+        return GetRejectBlockReason(appointment, userId, role) == null;
+    }
+
+    public bool CanComplete(Appointment appointment, string userId, string role)
+    {
+        return GetCompleteBlockReason(appointment, userId, role) == null;
+    }
+
+    public async Task<string?> ApproveAsync(int id, string userId, string role)
+    {
+        var appointment = await GetOwnVetAppointmentAsync(id, userId, role);
+        if (appointment == null)
+        {
+            return "Randevu bulunamadi.";
+        }
+
+        var blockReason = GetApproveBlockReason(appointment, userId, role);
+        if (blockReason != null)
+        {
+            return blockReason;
+        }
+
+        appointment.State = AppointmentState.Approved;
+        await _context.SaveChangesAsync();
+        return null;
+    }
+
+    public async Task<string?> RejectAsync(int id, string userId, string role)
+    {
+        var appointment = await GetOwnVetAppointmentAsync(id, userId, role);
+        if (appointment == null)
+        {
+            return "Randevu bulunamadi.";
+        }
+
+        var blockReason = GetRejectBlockReason(appointment, userId, role);
+        if (blockReason != null)
+        {
+            return blockReason;
+        }
+
+        appointment.State = AppointmentState.Rejected;
+        await _context.SaveChangesAsync();
+        return null;
+    }
+
+    public async Task<string?> CompleteAsync(int id, string userId, string role,
+        string diagnosis, string? treatmentPlan, decimal? weightKg)
+    {
+        var appointment = await GetOwnVetAppointmentAsync(id, userId, role);
+        if (appointment == null)
+        {
+            return "Randevu bulunamadi.";
+        }
+
+        var blockReason = GetCompleteBlockReason(appointment, userId, role);
+        if (blockReason != null)
+        {
+            return blockReason;
+        }
+
+        // not alanlari formda DataAnnotations ile dogrulanir. REST API ve MCP icin burada da kontrol edilir
+        if (string.IsNullOrWhiteSpace(diagnosis) || diagnosis.Length > 1000)
+        {
+            return "Tani zorunludur ve en fazla 1000 karakter olabilir.";
+        }
+        if (treatmentPlan != null && treatmentPlan.Length > 1000)
+        {
+            return "Tedavi plani en fazla 1000 karakter olabilir.";
+        }
+        if (weightKg.HasValue && (weightKg < 0.01m || weightKg > 999.99m))
+        {
+            return "Kilo 0,01 ile 999,99 arasinda olmalidir.";
+        }
+
+        // veritabaninda da benzersiz index var, bu kontrol anlasilir bir mesaj icin
+        if (await _context.ExamNotes.AnyAsync(n => n.AppointmentId == id))
+        {
+            return "Bu randevunun muayene notu zaten var.";
+        }
+
+        // durum, not ve hayvanin kilosu tek SaveChanges ile birlikte kaydedilir (biri basarisiz olursa hicbiri kaydedilmez)
+        appointment.State = AppointmentState.Completed;
+        _context.ExamNotes.Add(new ExamNote
+        {
+            AppointmentId = appointment.Id,
+            Diagnosis = diagnosis.Trim(),
+            TreatmentPlan = string.IsNullOrWhiteSpace(treatmentPlan) ? null : treatmentPlan.Trim(),
+            WeightKg = weightKg,
+            CreatedAt = DateTime.Now
+        });
+        if (weightKg.HasValue)
+        {
+            appointment.Pet.WeightKg = weightKg.Value;
+        }
+
         await _context.SaveChangesAsync();
         return null;
     }
@@ -361,6 +506,91 @@ public class AppointmentService : IAppointmentService
         return null;
     }
 
+    // veteriner paneli: islem sadece randevunun veterinerine aciktir (Admin dahil baskasi yapamaz)
+    // randevu Vet ile yuklenmis olmali
+    private static string? GetOwnVetBlockReason(Appointment appointment, string userId, string role)
+    {
+        if (role != "Veterinarian" || string.IsNullOrEmpty(userId) || appointment.Vet?.UserId != userId)
+        {
+            return "Bu islemi sadece randevunun veterineri yapabilir.";
+        }
+        return null;
+    }
+
+    // onay: sadece Pending ve baslangici gelecekte
+    private static string? GetApproveBlockReason(Appointment appointment, string userId, string role)
+    {
+        var ownerReason = GetOwnVetBlockReason(appointment, userId, role);
+        if (ownerReason != null)
+        {
+            return ownerReason;
+        }
+        if (appointment.State != AppointmentState.Pending)
+        {
+            return "Sadece onay bekleyen randevu onaylanabilir.";
+        }
+        if (appointment.StartTime <= DateTime.Now)
+        {
+            return "Baslangic saati gecmis randevu onaylanamaz.";
+        }
+        return null;
+    }
+
+    // red: sadece Pending (saati gecmis olsa da reddedilebilir)
+    private static string? GetRejectBlockReason(Appointment appointment, string userId, string role)
+    {
+        var ownerReason = GetOwnVetBlockReason(appointment, userId, role);
+        if (ownerReason != null)
+        {
+            return ownerReason;
+        }
+        if (appointment.State != AppointmentState.Pending)
+        {
+            return "Sadece onay bekleyen randevu reddedilebilir.";
+        }
+        return null;
+    }
+
+    // tamamlama: sadece Approved ve randevu gunu bugun veya gecmiste
+    private static string? GetCompleteBlockReason(Appointment appointment, string userId, string role)
+    {
+        var ownerReason = GetOwnVetBlockReason(appointment, userId, role);
+        if (ownerReason != null)
+        {
+            return ownerReason;
+        }
+        if (appointment.State != AppointmentState.Approved)
+        {
+            return "Sadece onaylanmis randevu tamamlanabilir.";
+        }
+        if (DateOnly.FromDateTime(appointment.StartTime) > DateOnly.FromDateTime(DateTime.Today))
+        {
+            return "Randevu gunu gelmeden tamamlanamaz.";
+        }
+        return null;
+    }
+
+    // veteriner paneli islemleri icin randevuyu (degisiklik takibiyle) getirir
+    // sadece giris yapan veterinerin kendi randevusu; degilse veya rol Veterinarian degilse null
+    private async Task<Appointment?> GetOwnVetAppointmentAsync(int id, string userId, string role)
+    {
+        if (role != "Veterinarian")
+        {
+            return null;
+        }
+
+        var vet = await GetVetByUserIdAsync(userId);
+        if (vet == null)
+        {
+            return null;
+        }
+
+        return await _context.Appointments
+            .Include(a => a.Vet)
+            .Include(a => a.Pet)
+            .FirstOrDefaultAsync(a => a.Id == id && a.VetId == vet.Id);
+    }
+
     // iki zaman araligi, biri digeri bitmeden basliyorsa cakisir. uc uca randevular cakismaz
     private static bool Overlaps(Appointment existing, DateTime start, DateTime end)
     {
@@ -377,9 +607,10 @@ public class AppointmentService : IAppointmentService
     // kullanicinin gorebilecegi randevular
     private IQueryable<Appointment> ViewableBy(string userId, string role)
     {
+        // Veterinarian sadece kendi randevularini gorur (hesabina bagli Vet kaydi uzerinden)
         if (role == "Veterinarian")
         {
-            return _context.Appointments;
+            return _context.Appointments.Where(a => a.Vet.UserId == userId);
         }
 
         // digerlerinde gorme ve degistirme yetkisi aynidir

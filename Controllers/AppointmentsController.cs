@@ -1,6 +1,6 @@
-// randevularin listelenmesi, olusturulmasi ve detayi
-// gorme: Member sadece kendi hayvanlarinin randevularini, Admin ve Veterinarian tum randevulari gorur
-// olusturma: Admin ve Member. Veterinarian randevu olusturamaz
+// randevularin listelenmesi, olusturulmasi, detayi ve veteriner paneli (onay/red)
+// gorme: Member sadece kendi hayvanlarinin randevularini, Veterinarian sadece kendi randevularini, Admin tumunu gorur
+// olusturma, duzenleme, iptal: Admin ve Member. onay ve red: sadece randevunun veterineri
 // tum randevu kurallari IAppointmentService icindedir, controller sadece servisi cagirir
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -35,14 +35,20 @@ public class AppointmentsController : Controller
     {
         var role = CurrentRole();
 
+        var userId = CurrentUserId();
+
         List<Appointment> appointments;
-        if (role == "Admin" || role == "Veterinarian")
+        if (role == "Admin")
         {
             appointments = await _appointmentService.GetAllAsync();
         }
+        else if (role == "Veterinarian")
+        {
+            appointments = await _appointmentService.GetByVetUserAsync(userId);
+        }
         else if (role == "Member")
         {
-            appointments = await _appointmentService.GetByOwnerAsync(CurrentUserId());
+            appointments = await _appointmentService.GetByOwnerAsync(userId);
         }
         else
         {
@@ -51,11 +57,22 @@ public class AppointmentsController : Controller
 
         // servis listeyi en yakin tarih once siralar. gecmis randevular en yeni once gosterilir
         var now = DateTime.Now;
+        var upcoming = appointments.Where(a => a.StartTime >= now).ToList();
         var model = new AppointmentIndexViewModel
         {
-            Upcoming = appointments.Where(a => a.StartTime >= now).ToList(),
             Past = appointments.Where(a => a.StartTime < now).OrderByDescending(a => a.StartTime).ToList()
         };
+
+        // veteriner icin onay bekleyen gelecek randevular ayri bolumde, Yaklasan listesinde tekrar gosterilmez
+        if (role == "Veterinarian")
+        {
+            model.PendingApproval = upcoming.Where(a => a.State == AppointmentState.Pending).ToList();
+            model.Upcoming = upcoming.Where(a => a.State != AppointmentState.Pending).ToList();
+        }
+        else
+        {
+            model.Upcoming = upcoming;
+        }
 
         // satirlardaki butonlar ve notlar icin kurallar servisten alinir:
         // ModifiableIds -> Duzenle ve Iptal Et gosterilir, TooLateIds -> Member'a "klinigi arayin" notu gosterilir
@@ -67,6 +84,15 @@ public class AppointmentsController : Controller
             .Where(a => _appointmentService.IsTooLateForMember(a, role))
             .Select(a => a.Id)
             .ToHashSet();
+        // veteriner paneli: ApprovableIds -> Onayla, RejectableIds -> Reddet gosterilir
+        ViewData["ApprovableIds"] = appointments
+            .Where(a => _appointmentService.CanApprove(a, userId, role))
+            .Select(a => a.Id)
+            .ToHashSet();
+        ViewData["RejectableIds"] = appointments
+            .Where(a => _appointmentService.CanReject(a, userId, role))
+            .Select(a => a.Id)
+            .ToHashSet();
 
         return View(model);
     }
@@ -75,7 +101,8 @@ public class AppointmentsController : Controller
     public async Task<IActionResult> Details(int id)
     {
         var role = CurrentRole();
-        var appointment = await _appointmentService.GetForViewAsync(id, CurrentUserId(), role);
+        var userId = CurrentUserId();
+        var appointment = await _appointmentService.GetForViewAsync(id, userId, role);
         if (appointment == null)
         {
             return NotFound();
@@ -83,7 +110,64 @@ public class AppointmentsController : Controller
 
         ViewData["CanModify"] = _appointmentService.CanModify(appointment, role);
         ViewData["TooLate"] = _appointmentService.IsTooLateForMember(appointment, role);
+        ViewData["CanApprove"] = _appointmentService.CanApprove(appointment, userId, role);
+        ViewData["CanReject"] = _appointmentService.CanReject(appointment, userId, role);
         return View(appointment);
+    }
+
+    // POST: /Appointments/Approve/5 (onay sayfasi yok, butondan dogrudan gelir)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Veterinarian")]
+    public async Task<IActionResult> Approve(int id)
+    {
+        var userId = CurrentUserId();
+        var role = CurrentRole();
+
+        // baska veterinerin randevusu veya olmayan kayit: NotFound
+        if (await _appointmentService.GetForViewAsync(id, userId, role) == null)
+        {
+            return NotFound();
+        }
+
+        // kurallar servis icinde kontrol edilir (sadece kendi randevusu, Pending ve baslangici gelecekte)
+        var error = await _appointmentService.ApproveAsync(id, userId, role);
+        if (error != null)
+        {
+            TempData["Error"] = error;
+        }
+        else
+        {
+            TempData["Success"] = "Randevu onaylandi.";
+        }
+        return RedirectToAction(nameof(Index));
+    }
+
+    // POST: /Appointments/Reject/5 (onay sayfasi yok, tarayicinin confirm penceresiyle sorulur)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Veterinarian")]
+    public async Task<IActionResult> Reject(int id)
+    {
+        var userId = CurrentUserId();
+        var role = CurrentRole();
+
+        if (await _appointmentService.GetForViewAsync(id, userId, role) == null)
+        {
+            return NotFound();
+        }
+
+        // kurallar servis icinde kontrol edilir (sadece kendi randevusu ve Pending)
+        var error = await _appointmentService.RejectAsync(id, userId, role);
+        if (error != null)
+        {
+            TempData["Error"] = error;
+        }
+        else
+        {
+            TempData["Success"] = "Randevu reddedildi.";
+        }
+        return RedirectToAction(nameof(Index));
     }
 
     // GET: /Appointments/Create

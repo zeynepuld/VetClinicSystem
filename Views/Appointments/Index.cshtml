@@ -1,9 +1,11 @@
 @model AppointmentIndexViewModel
 @{
     var isMember = User.IsInRole("Member");
-    // randevu olusturma: Admin ve Member (Veterinarian sadece gorur)
+    var isVet = User.IsInRole("Veterinarian");
+    // randevu olusturma: Admin ve Member (Veterinarian olusturamaz)
     var canCreate = isMember || User.IsInRole("Admin");
-    ViewData["Title"] = isMember ? "Randevularim" : "Randevular";
+    // Member ve Veterinarian sadece kendi randevularini gorur
+    ViewData["Title"] = isMember || isVet ? "Randevularim" : "Randevular";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -21,6 +23,19 @@
 @if (TempData["Error"] != null)
 {
     <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@if (isVet)
+{
+    <h2 class="h5 mt-4">Onay Bekleyenler</h2>
+    @if (Model.PendingApproval.Any())
+    {
+        <partial name="_AppointmentTable" model="Model.PendingApproval" />
+    }
+    else
+    {
+        <p class="text-muted">Onay bekleyen randevu yok.</p>
+    }
 }
 
 <h2 class="h5 mt-4">Yaklasan Randevular</h2>
