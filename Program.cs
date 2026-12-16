@@ -52,6 +52,30 @@ builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
+
+    // REST API (/api ile baslayan istekler): login veya erisim engeli sayfasina yonlendirme yerine
+    // giris yoksa 401, rol yetmiyorsa 403 doner. diger isteklerde hazir davranis (yonlendirme) aynen kalir
+    var redirectToLogin = options.Events.OnRedirectToLogin;
+    var redirectToAccessDenied = options.Events.OnRedirectToAccessDenied;
+
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        }
+        return redirectToLogin(context);
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+        return redirectToAccessDenied(context);
+    };
 });
 
 var app = builder.Build();

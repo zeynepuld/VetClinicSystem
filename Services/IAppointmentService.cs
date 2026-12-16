@@ -25,6 +25,10 @@ public interface IAppointmentService
     // hesaba bagli Vet kaydi yoksa bos liste
     Task<List<Appointment>> GetByVetUserAsync(string userId);
 
+    // kullanicinin gorebilecegi tum randevular (gorme kurali: Admin hepsi, Veterinarian kendi, Member kendi hayvanlari)
+    // hayvan, islem ve veterinerle, baslangic zamanina gore (en yakin once). REST API listesi icin
+    Task<List<Appointment>> GetViewableAsync(string userId, string role);
+
     // hayvanin tamamlanmis randevulari muayene notlariyla, en yeni once (hayvan detay sayfasi icin)
     // erisim kontrolu yapmaz: cagiran once hayvani yetki filtresiyle getirmis olmali
     Task<List<Appointment>> GetHistoryForPetAsync(int petId);
@@ -63,6 +67,11 @@ public interface IAppointmentService
     // yeni randevu: kural 1-7 kontrol edilir, gecerse sure ve ucret islemden kopyalanir, durum Pending olur
     // basarili ise null, degilse hatanin yazilacagi alan ve mesaj doner
     Task<ValidationResult?> CreateAsync(int petId, int treatmentId, int vetId,
+        DateOnly date, TimeOnly time, string userId, string role);
+
+    // CreateAsync ile ayni kurallar; ek olarak yeni randevunun Id'sini de dondurur (REST API'nin Location basligi icin)
+    // basarili ise Error null ve Id dolu, degilse Error dolu ve Id 0
+    Task<(ValidationResult? Error, int Id)> CreateWithIdAsync(int petId, int treatmentId, int vetId,
         DateOnly date, TimeOnly time, string userId, string role);
 
     // randevu duzenleme: yetki, durum ve 24 saat (GetEditBlockReason) ile kural 2-8 kontrol edilir

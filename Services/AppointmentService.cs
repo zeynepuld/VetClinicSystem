@@ -63,6 +63,18 @@ public class AppointmentService : IAppointmentService
             .ToListAsync();
     }
 
+    public async Task<List<Appointment>> GetViewableAsync(string userId, string role)
+    {
+        // gorme kurali ViewableBy icinde, burada tekrar yazilmaz
+        return await ViewableBy(userId, role)
+            .AsNoTracking()
+            .Include(a => a.Pet)
+            .Include(a => a.Treatment)
+            .Include(a => a.Vet)
+            .OrderBy(a => a.StartTime)
+            .ToListAsync();
+    }
+
     public async Task<List<Appointment>> GetHistoryForPetAsync(int petId)
     {
         return await _context.Appointments
@@ -277,24 +289,32 @@ public class AppointmentService : IAppointmentService
     public async Task<ValidationResult?> CreateAsync(int petId, int treatmentId, int vetId,
         DateOnly date, TimeOnly time, string userId, string role)
     {
+        // kurallar tek yerde: CreateWithIdAsync. web formu Id'yi kullanmaz, sadece hatayi dondurur
+        var result = await CreateWithIdAsync(petId, treatmentId, vetId, date, time, userId, role);
+        return result.Error;
+    }
+
+    public async Task<(ValidationResult? Error, int Id)> CreateWithIdAsync(int petId, int treatmentId, int vetId,
+        DateOnly date, TimeOnly time, string userId, string role)
+    {
         // kural 1: Member sadece kendi hayvanina, Admin herhangi bir hayvana randevu alabilir
         var pet = await GetBookablePetAsync(petId, userId, role);
         if (pet == null)
         {
-            return Error(nameof(AppointmentFormViewModel.PetId), "Gecerli bir hayvan secin.");
+            return (Error(nameof(AppointmentFormViewModel.PetId), "Gecerli bir hayvan secin."), 0);
         }
 
         // kural 2-7
         var ruleError = await CheckRulesAsync(petId, treatmentId, vetId, date, time, null);
         if (ruleError != null)
         {
-            return ruleError;
+            return (ruleError, 0);
         }
 
         // CheckRulesAsync islemin var oldugunu kontrol etti
         var treatment = await _context.Treatments.FindAsync(treatmentId);
 
-        _context.Appointments.Add(new Appointment
+        var appointment = new Appointment
         {
             PetId = petId,
             TreatmentId = treatmentId,
@@ -305,9 +325,12 @@ public class AppointmentService : IAppointmentService
             Price = treatment.Price,
             State = AppointmentState.Pending,
             CreatedAt = DateTime.Now
-        });
+        };
+        _context.Appointments.Add(appointment);
         await _context.SaveChangesAsync();
-        return null;
+
+        // SaveChanges sonrasi veritabaninin verdigi Id nesneye yazilmis olur
+        return (null, appointment.Id);
     }
 
     public async Task<ValidationResult?> UpdateAsync(int id, int treatmentId, int vetId,
