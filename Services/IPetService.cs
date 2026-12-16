@@ -28,10 +28,12 @@ public interface IPetService
     // kayit yoksa veya yetki yoksa false doner
     Task<bool> UpdateAsync(Pet pet, string userId, string role);
 
-    // bu hayvana bagli randevu var mi?
+    // bu hayvanin silinmesini engelleyen randevu var mi? (Pending, Approved veya Completed)
+    // iptal edilmis ve reddedilmis randevular engel sayilmaz
     Task<bool> HasAppointmentsAsync(int id);
 
-    // kayit veya yetki yoksa ya da hayvanin randevusu varsa silmez, false doner
+    // kayit veya yetki yoksa ya da silmeyi engelleyen randevusu varsa silmez, false doner
+    // silinirken hayvanin iptal edilmis ve reddedilmis randevu kayitlari da silinir (asilar da)
     Task<bool> DeleteAsync(int id, string userId, string role);
 
     // Member rolundeki kullanicilar, ada gore sirali (Admin'in sahip secimi icin)

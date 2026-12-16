@@ -79,7 +79,10 @@ public class PetService : IPetService
 
     public async Task<bool> HasAppointmentsAsync(int id)
     {
-        return await _context.Appointments.AnyAsync(a => a.PetId == id);
+        // bekleyen, onaylanmis ve tamamlanmis (muayene gecmisi olan) randevular silmeyi engeller
+        return await _context.Appointments.AnyAsync(a => a.PetId == id
+            && a.State != AppointmentState.Cancelled
+            && a.State != AppointmentState.Rejected);
     }
 
     public async Task<bool> DeleteAsync(int id, string userId, string role)
@@ -90,11 +93,18 @@ public class PetService : IPetService
             return false;
         }
 
-        // randevusu olan hayvan silinmez
+        // aktif veya tamamlanmis randevusu olan hayvan silinmez
         if (await HasAppointmentsAsync(id))
         {
             return false;
         }
+
+        // hayvan-randevu iliskisi Restrict oldugu icin iptal edilmis ve reddedilmis randevu kayitlari
+        // hayvandan once silinmeli. hepsi tek SaveChanges ile kaydedilir (biri basarisiz olursa hicbiri silinmez)
+        var closedAppointments = await _context.Appointments
+            .Where(a => a.PetId == id)
+            .ToListAsync();
+        _context.Appointments.RemoveRange(closedAppointments);
 
         // asi kayitlari veritabaninda otomatik silinir (Cascade)
         _context.Pets.Remove(pet);
