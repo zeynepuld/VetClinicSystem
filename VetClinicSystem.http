@@ -1,0 +1,96 @@
+### VetClinicSystem REST API - ornek istekler
+# Visual Studio veya VS Code (REST Client eklentisi) ile her istegin ustundeki "Send Request" ile gonderilir.
+# Uygulama once calistirilmali (http profili: http://localhost:5081).
+#
+# Giris gerektiren istekler (api/appointments) cookie ile calisir:
+#   1) Tarayicida siteye giris yapin.
+#   2) F12 > Application (Uygulama) > Cookies > .AspNetCore.Identity.Application degerini kopyalayin.
+#   3) Asagidaki @authCookie satirina yapistirin.
+# Cookie yoksa veya gecersizse cevap 401, rol yetmiyorsa 403 olur (login sayfasina yonlendirme yapilmaz).
+#
+# Tarih bicimi yyyy-MM-dd, saat bicimi HH:mm, ondalik ayirici nokta (450.50).
+# Hata cevaplari ValidationProblem bicimindedir: { "status": 400, "errors": { "Alan": ["mesaj"] } }
+
+@host = http://localhost:5081
+@authCookie = BURAYA_COOKIE_DEGERINI_YAPISTIRIN
+
+
+### ---------------------------------------------------------------
+### ISLEMLER (giris gerekmez)
+### ---------------------------------------------------------------
+
+### Tum islemler, ada gore sirali -> 200
+GET {{host}}/api/treatments
+
+### Fiyati en fazla 999.50 TL olan islemler -> 200
+GET {{host}}/api/treatments?maxPrice=999.50
+
+### Tek islem -> 200, yoksa 404
+GET {{host}}/api/treatments/1
+
+
+### ---------------------------------------------------------------
+### VETERINERLER (giris gerekmez)
+### ---------------------------------------------------------------
+
+### Tum veterinerler, yaptiklari islemlerin adlariyla -> 200
+GET {{host}}/api/vets
+
+### Sadece 1 numarali islemi yapan veterinerler -> 200 (islem yoksa bos liste)
+GET {{host}}/api/vets?treatmentId=1
+
+
+### ---------------------------------------------------------------
+### RANDEVULAR (giris gerekli)
+### Gorme kurali: Member kendi hayvanlarinin, Veterinarian kendi, Admin tum randevulari gorur
+### ---------------------------------------------------------------
+
+### Gorebildigim randevular, baslangica gore sirali -> 200
+GET {{host}}/api/appointments
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+
+### Filtreli liste: durum ve tarih araligi (iki uc dahil) -> 200
+### state: Pending, Approved, Rejected, Completed, Cancelled (gecersiz deger -> 400)
+GET {{host}}/api/appointments?state=Pending&from=2026-12-01&to=2026-12-31
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+
+### Tek randevu -> 200; yoksa veya gorme yetkisi yoksa 404
+GET {{host}}/api/appointments/1
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+
+### Yeni randevu (Member, Admin) -> 201 + Location: /api/appointments/{id}, durum Pending
+### Kural hatasinda 400 (ornegin gecmis tarih, klinik kapali, veteriner musait degil, cakisma)
+### Member baskasinin hayvanini gonderirse 404, Veterinarian ise 403
+POST {{host}}/api/appointments
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+Content-Type: application/json
+
+{
+  "petId": 1,
+  "treatmentId": 1,
+  "vetId": 1,
+  "date": "2027-01-04",
+  "time": "10:00"
+}
+
+### Kural hatasi ornegi: gecmis tarih -> 400, errors.Date
+POST {{host}}/api/appointments
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+Content-Type: application/json
+
+{
+  "petId": 1,
+  "treatmentId": 1,
+  "vetId": 1,
+  "date": "2025-01-06",
+  "time": "10:00"
+}
+
+### Randevu iptali (Member, Admin) -> 200 ve durum Cancelled
+### Sadece Pending/Approved iptal edilir; Member icin baslangica 24 saatten fazla olmali -> degilse 400
+### Baskasinin randevusu veya olmayan kayit -> 404, Veterinarian -> 403
+POST {{host}}/api/appointments/1/cancel
+Cookie: .AspNetCore.Identity.Application={{authCookie}}
+
+### Giris yapmadan randevu listesi -> 401
+GET {{host}}/api/appointments

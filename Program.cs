@@ -31,6 +31,11 @@ builder.Services.Configure<MvcOptions>(options =>
         name => $"{name} gecerli bir sayi olmalidir.");
     options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor(
         (value, name) => $"'{value}' degeri {name} icin gecersiz.");
+    // REST API query parametreleri (?state=foo, ?maxPrice=abc) icin: alan adi olmayan mesajlar
+    options.ModelBindingMessageProvider.SetNonPropertyAttemptedValueIsInvalidAccessor(
+        value => $"'{value}' degeri gecersiz.");
+    options.ModelBindingMessageProvider.SetNonPropertyValueMustBeANumberAccessor(
+        () => "Deger gecerli bir sayi olmalidir.");
 });
 
 // uyelik sistemi. kullanici sinifi AppUser, rol sinifi hazir IdentityRole
