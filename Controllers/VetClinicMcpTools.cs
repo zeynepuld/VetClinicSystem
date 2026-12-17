@@ -5,11 +5,17 @@
 //   list_vets             -> veterinerler ve yaptiklari islemler (her rol). istege bagli treatmentId
 //   list_my_pets          -> Admin ve Veterinarian tum hayvanlar, Member sadece kendi hayvanlari (sitedeki kural)
 //   list_my_appointments  -> Admin hepsi, Veterinarian kendi randevulari, Member kendi hayvanlarinin randevulari
+//   create_appointment    -> yeni randevu (veri yazar). sadece Admin ve Member
+//   cancel_appointment    -> randevu iptali (veri yazar, 24 saat kurali servisten). sadece Admin ve Member
+// [Authorize(Roles = ...)] olan araclar, rolu yetmeyen kullaniciya listede gosterilmez ve cagrilirsa yetki hatasi doner
+// (Program.cs'teki AddAuthorizationFilters sayesinde)
 // tum kurallar servislerdedir, araclar sadece servisi cagirir ve DTO dondurur (REST API controller'lari gibi)
 // hata durumunda McpException atilir: mesaji istemciye hata sonucu (isError) olarak gider
 using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
@@ -140,6 +146,90 @@ public class VetClinicMcpTools
             .Where(a => toEnd == null || a.StartTime < toEnd)
             .Select(AppointmentDto.From)
             .ToList();
+    }
+
+    // veri yazan arac. Veterinarian ve rolsuz kullanici yetki hatasi alir (REST API'deki 403 gibi) ve araci listede gormez
+    [McpServerTool(Name = "create_appointment", ReadOnly = false, Destructive = false, Idempotent = false)]
+    [Authorize(Roles = "Admin,Member")]
+    [Description("Yeni randevu olusturur, durum Pending (onay bekliyor) olur. Member sadece kendi hayvanina, " +
+                 "Admin herhangi bir hayvana randevu alabilir. Veteriner bu islemi yapan ve o saatte musait olmali, " +
+                 "saat kliniginin calisma saatleri icinde ve baska randevuyla cakismamali. Sure ve ucret islemden alinir.")]
+    public async Task<AppointmentDto> CreateAppointment(
+        [Description("Hayvanin Id'si (list_my_pets)")] int petId,
+        [Description("Islemin Id'si (list_treatments)")] int treatmentId,
+        [Description("Veterinerin Id'si (list_vets)")] int vetId,
+        [Description("Randevu tarihi, yyyy-MM-dd (ornek: 2026-12-21)")] string date,
+        [Description("Baslangic saati, HH:mm (ornek: 10:30)")] string time)
+    {
+        var parsedDate = ParseOptionalDate(date, "date")
+            ?? throw new McpException("Tarih zorunludur (date). Bicim yyyy-MM-dd olmali, ornek: 2026-12-21.");
+        var parsedTime = ParseTime(time, "time");
+
+        var userId = CurrentUserId();
+        var role = CurrentRole();
+
+        // kural 1-7 servis icinde kontrol edilir (hayvanin sahibi dahil). hata varsa ilgili alanin adiyla doner
+        var (error, id) = await _appointmentService.CreateWithIdAsync(
+            petId, treatmentId, vetId, parsedDate, parsedTime, userId, role);
+        if (error != null)
+        {
+            throw new McpException(WithField(error));
+        }
+
+        // olusan kayit gorme kuraliyla tekrar okunur (islem ve veteriner adlari icin)
+        var created = await _appointmentService.GetForViewAsync(id, userId, role)
+            ?? throw new McpException("Randevu bulunamadi.");
+
+        return AppointmentDto.From(created);
+    }
+
+    // veri yazan arac. kayit silinmez, durumu Cancelled olur. Veterinarian yetki hatasi alir
+    [McpServerTool(Name = "cancel_appointment", ReadOnly = false, Destructive = true, Idempotent = false)]
+    [Authorize(Roles = "Admin,Member")]
+    [Description("Randevuyu iptal eder (durum Cancelled olur, kayit silinmez). Sadece Pending veya Approved randevu " +
+                 "iptal edilebilir. Member sadece kendi hayvaninin randevusunu ve baslangica 24 saatten fazla " +
+                 "varken iptal edebilir, Admin icin 24 saat siniri yoktur.")]
+    public async Task<AppointmentDto> CancelAppointment(
+        [Description("Randevunun Id'si (list_my_appointments)")] int appointmentId)
+    {
+        var userId = CurrentUserId();
+        var role = CurrentRole();
+
+        // yetki (baskasinin randevusu -> bulunamadi), durum ve 24 saat kurali servis icinde kontrol edilir
+        var error = await _appointmentService.CancelAsync(appointmentId, userId, role);
+        if (error != null)
+        {
+            throw new McpException(error);
+        }
+
+        var cancelled = await _appointmentService.GetForViewAsync(appointmentId, userId, role)
+            ?? throw new McpException("Randevu bulunamadi.");
+
+        return AppointmentDto.From(cancelled);
+    }
+
+    // servisin dondurdugu hata: mesajin sonuna aracin parametre adi eklenir (PetId -> petId), alan yoksa sadece mesaj
+    private static string WithField(ValidationResult error)
+    {
+        var message = error.ErrorMessage ?? "Randevu olusturulamadi.";
+        var field = error.MemberNames.FirstOrDefault();
+        if (string.IsNullOrEmpty(field))
+        {
+            return message;
+        }
+        return $"{message} ({char.ToLowerInvariant(field[0])}{field[1..]})";
+    }
+
+    // saat metin olarak alinir: HH:mm (10:30) veya H:mm (9:30)
+    private static TimeOnly ParseTime(string? value, string fieldName)
+    {
+        if (string.IsNullOrWhiteSpace(value)
+            || !TimeOnly.TryParseExact(value.Trim(), new[] { "HH:mm", "H:mm" }, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var time))
+        {
+            throw new McpException($"'{value}' gecersiz saat ({fieldName}). Bicim HH:mm olmali, ornek: 10:30.");
+        }
+        return time;
     }
 
     // tarih metin olarak alinir ve burada cozulur: SDK'nin kendi donusturmesi hatada sadece genel bir mesaj verir
