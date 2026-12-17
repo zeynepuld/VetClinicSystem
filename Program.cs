@@ -53,6 +53,12 @@ builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
 .AddEntityFrameworkStores<AppDbContext>()
 .AddDefaultTokenProviders();
 
+// MCP sunucusu icin ikinci giris yolu: Identity'nin hazir bearer token semasi (ek paket ve migration gerekmez)
+// token POST api/auth/token ile alinir, "Authorization: Bearer <token>" basligiyla gonderilir, 1 saat gecerlidir
+// varsayilan sema cookie olarak kalir: bu sema sadece acikca isteyen uclarda (/mcp) kullanilir, site girisi degismez
+builder.Services.AddAuthentication()
+    .AddBearerToken(IdentityConstants.BearerScheme);
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
