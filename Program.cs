@@ -6,6 +6,7 @@ using VetClinicSystem.Services;
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
+using VetClinicSystem.Controllers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -58,6 +59,15 @@ builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
 // varsayilan sema cookie olarak kalir: bu sema sadece acikca isteyen uclarda (/mcp) kullanilir, site girisi degismez
 builder.Services.AddAuthentication()
     .AddBearerToken(IdentityConstants.BearerScheme);
+
+// MCP sunucusu (HTTP uzerinden, ModelContextProtocol.AspNetCore). araclar Controllers/VetClinicMcpTools.cs icinde
+// durumsuz (stateless): her istek kendi basina islenir ve kendi token'iyla dogrulanir. araclar kullaniciyi
+// o istegin HttpContext'inden okur (IHttpContextAccessor)
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .AddAuthorizationFilters()
+    .WithTools<VetClinicMcpTools>();
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -127,5 +137,10 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// MCP ucu: sadece bearer token ile girilir (cookie kabul edilmez). token yoksa veya gecersizse 401
+app.MapMcp("/mcp")
+    .RequireAuthorization(policy => policy
+        .AddAuthenticationSchemes(IdentityConstants.BearerScheme)
+        .RequireAuthenticatedUser());
 
 app.Run();
