@@ -264,6 +264,7 @@ body {
 .ust-menu .menu-grubu .nav-link {
     border-radius: 999px;
     padding: .5rem 1.25rem;
+    white-space: nowrap; /* "AI Asistan" ~1000px genislikte iki satira inmesin */
 }
 
 .ust-menu .menu-grubu .nav-link:hover {
@@ -343,6 +344,14 @@ body {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* 992-1199px: menu tek satira sigsin diye baglantilarin yan boslugu azalir */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .ust-menu .menu-grubu .nav-link {
+        padding-left: .75rem;
+        padding-right: .75rem;
+    }
 }
 
 /* dar ekran (hamburger acikken): grup alt alta, sag taraf altta */
