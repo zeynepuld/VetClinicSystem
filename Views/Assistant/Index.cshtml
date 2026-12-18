@@ -1,0 +1,22 @@
+@model AssistantViewModel
+@* GECICI sayfa (Adim 1): sadece token uretimini denemek icin. Adim 2'de tam sayfa ile degistirilecek *@
+@{
+    ViewData["Title"] = "AI Asistan";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<p>MCP adresi: <code id="mcp-url">@Model.McpUrl</code></p>
+
+<form asp-action="Token" method="post" class="mb-3">
+    <button type="submit" class="btn btn-primary">Token olustur</button>
+</form>
+
+@if (Model.Token != null)
+{
+    <div class="mb-2">
+        <label for="token" class="form-label">Token</label>
+        <textarea id="token" class="form-control font-monospace" rows="4" readonly>@Model.Token</textarea>
+    </div>
+    <p>Gecerlilik bitisi: <strong id="expires-at">@Model.ExpiresAt?.ToString("dd.MM.yyyy HH:mm")</strong></p>
+}
