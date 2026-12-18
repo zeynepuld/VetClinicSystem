@@ -16,6 +16,9 @@
     var petsText = isMember
         ? "Kendi hayvanlarinizi listeler."
         : "Klinikteki tum hayvanlari listeler.";
+    var vaccinationsText = isMember
+        ? "Kendi hayvaninizin asilarini (yapilan ve yaklasan) hayvanin adiyla getirir."
+        : "Bir hayvanin asilarini (yapilan ve yaklasan) hayvanin adiyla getirir.";
     var appointmentsText = isAdmin
         ? "Tum randevulari listeler. Durum ve tarih araligina gore suzulebilir."
         : isVet
@@ -28,6 +31,7 @@
         ("list_treatments", "Klinikteki islemleri sure ve ucretleriyle listeler.", false),
         ("list_vets", "Veterinerleri ve yaptiklari islemleri listeler.", false),
         ("list_my_pets", petsText, false),
+        ("get_pet_vaccinations", vaccinationsText, false),
         ("list_my_appointments", appointmentsText, false)
     };
     if (isAdmin || isMember)

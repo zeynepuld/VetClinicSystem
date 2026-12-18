@@ -4,6 +4,8 @@
 //   list_treatments       -> tum islemler (her rol). istege bagli maxPrice
 //   list_vets             -> veterinerler ve yaptiklari islemler (her rol). istege bagli treatmentId
 //   list_my_pets          -> Admin ve Veterinarian tum hayvanlar, Member sadece kendi hayvanlari (sitedeki kural)
+//   get_pet_vaccinations  -> hayvanin asilari ada gore (yapilan ve yaklasan). gorme kurali list_my_pets ve
+//                            Hayvan Detay sayfasiyla ayni (IPetService.GetForViewAsync)
 //   list_my_appointments  -> Admin hepsi, Veterinarian kendi randevulari, Member kendi hayvanlarinin randevulari
 //   create_appointment    -> yeni randevu (veri yazar). sadece Admin ve Member
 //   cancel_appointment    -> randevu iptali (veri yazar, 24 saat kurali servisten). sadece Admin ve Member
@@ -97,15 +99,72 @@ public class VetClinicMcpTools
                  "Admin ve Veterinarian tum hayvanlari gorur. Randevu icin petId buradan alinir.")]
     public async Task<List<PetDto>> ListMyPets()
     {
-        // gorme kurali IPetService ile ayni: Admin ve Veterinarian hepsi, Member kendi hayvanlari, rolsuz hicbiri
-        var pets = CurrentRole() switch
-        {
-            "Admin" or "Veterinarian" => await _petService.GetAllAsync(),
-            "Member" => await _petService.GetByOwnerAsync(CurrentUserId()),
-            _ => new List<Pet>()
-        };
-
+        var pets = await VisiblePetsAsync();
         return pets.Select(PetDto.From).ToList();
+    }
+
+    [McpServerTool(Name = "get_pet_vaccinations", ReadOnly = true)]
+    [Description("Bir evcil hayvanin asilarini hayvanin adiyla getirir: yapilan asilar (asi adi, yapildigi tarih, " +
+                 "sonraki doz tarihi; en yeni once) ve yaklasan dozlar (bugun ve sonrasi; en yakin once). " +
+                 "Member sadece kendi hayvanlarini, Admin ve Veterinarian tum hayvanlari gorur. " +
+                 "Ayni adda birden fazla hayvan varsa her biri sahibinin adiyla ayri doner.")]
+    public async Task<List<object>> GetPetVaccinations(
+        [Description("Hayvanin adi (list_my_pets). Buyuk/kucuk harf fark etmez, ornek: Pamuk")] string petName)
+    {
+        if (string.IsNullOrWhiteSpace(petName))
+        {
+            throw new McpException("Hayvan adi (petName) zorunludur.");
+        }
+
+        var userId = CurrentUserId();
+        var role = CurrentRole();
+
+        // 1) kullanicinin gorebildigi hayvanlar icinde adi eslesenler (list_my_pets ile ayni kural)
+        var matches = (await VisiblePetsAsync())
+            .Where(p => string.Equals(p.Name.Trim(), petName.Trim(), StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        // yok veya baskasinin hayvani: ayni mesaj (baskasinin hayvaninin var olup olmadigi belli olmasin)
+        if (matches.Count == 0)
+        {
+            throw new McpException($"'{petName.Trim()}' adinda gorebileceginiz bir hayvan bulunamadi.");
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var result = new List<object>();
+
+        foreach (var match in matches)
+        {
+            // 2) asilar Hayvan Detay sayfasiyla ayni yoldan gelir. GetForViewAsync gorme kuralini tekrar uygular
+            //    ve asilari en yeniden eskiye sirali getirir
+            var pet = await _petService.GetForViewAsync(match.Id, userId, role);
+            if (pet == null)
+            {
+                continue;
+            }
+
+            result.Add(new
+            {
+                PetName = pet.Name,
+                OwnerName = pet.Owner.FullName,
+                // yapilan asilar
+                PastVaccinations = pet.Vaccinations
+                    .Select(v => new { v.VaccineName, v.AdministeredDate, v.NextDueDate })
+                    .ToList(),
+                // sonraki dozu bugun veya sonra olanlar, en yakin once
+                UpcomingDoses = pet.Vaccinations
+                    .Where(v => v.NextDueDate >= today)
+                    .OrderBy(v => v.NextDueDate)
+                    .Select(v => new { v.VaccineName, v.NextDueDate })
+                    .ToList()
+            });
+        }
+
+        if (result.Count == 0)
+        {
+            throw new McpException($"'{petName.Trim()}' adinda gorebileceginiz bir hayvan bulunamadi.");
+        }
+        return result;
     }
 
     [McpServerTool(Name = "list_my_appointments", ReadOnly = true)]
@@ -206,6 +265,18 @@ public class VetClinicMcpTools
             ?? throw new McpException("Randevu bulunamadi.");
 
         return AppointmentDto.From(cancelled);
+    }
+
+    // kullanicinin gorebildigi hayvanlar, ada gore sirali (list_my_pets ve get_pet_vaccinations kullanir)
+    // gorme kurali IPetService ile ayni: Admin ve Veterinarian hepsi, Member kendi hayvanlari, rolsuz hicbiri
+    private async Task<List<Pet>> VisiblePetsAsync()
+    {
+        return CurrentRole() switch
+        {
+            "Admin" or "Veterinarian" => await _petService.GetAllAsync(),
+            "Member" => await _petService.GetByOwnerAsync(CurrentUserId()),
+            _ => new List<Pet>()
+        };
     }
 
     // servisin dondurdugu hata: mesajin sonuna aracin parametre adi eklenir (PetId -> petId), alan yoksa sadece mesaj

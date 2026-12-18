@@ -26,6 +26,11 @@ builder.Services.AddScoped<IVaccinationService, VaccinationService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IVetPhotoService, VetPhotoService>(); // veteriner fotograflari (wwwroot/images/vets)
 
+// AI Asistan sohbeti (Gemini + kendi MCP sunucumuz). HttpClient'i IHttpClientFactory verir
+// Gemini:ApiKey sadece user-secrets'ta, Gemini:Model appsettings.json'da
+builder.Services.AddHttpClient<IGeminiChatService, GeminiChatService>(client =>
+    client.Timeout = TimeSpan.FromSeconds(60));
+
 // model baglama hazir mesajlari ingilizce gelir ("The field X must be a number." gibi), turkce yapildi
 builder.Services.Configure<MvcOptions>(options =>
 {
