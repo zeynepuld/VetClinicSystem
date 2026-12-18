@@ -7,6 +7,7 @@
 //   5. Gemini yazi ile cevap verince cevabi ve kullanilan araclarin adlarini dondur
 // API anahtari sadece user-secrets'ta (Gemini:ApiKey), model adi appsettings.json'da (Gemini:Model)
 // anahtar ve token hicbir cevaba ve loga yazilmaz
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -18,8 +19,12 @@ namespace VetClinicSystem.Services;
 
 public class GeminiChatService : IGeminiChatService
 {
-    // bir soruda en fazla bu kadar arac turu (sonsuz donguye karsi)
-    private const int MaxToolRounds = 5;
+    // bir soruda en fazla bu kadar arac turu (sonsuz donguye karsi). sinira gelinirse model araclarsiz
+    // son bir cevap yazar (hata donmez)
+    private const int MaxToolRounds = 8;
+
+    // Gemini gecici hata verirse (503 yogunluk, 429 dakika kotasi, zaman asimi) bu kadar bekleyip bir kez daha denenir
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
 
     private readonly HttpClient _httpClient;
     private readonly ILogger<GeminiChatService> _logger;
@@ -77,33 +82,18 @@ public class GeminiChatService : IGeminiChatService
 
         var toolsUsed = new List<string>();
 
-        for (var round = 0; round <= MaxToolRounds; round++)
+        for (var round = 0; round < MaxToolRounds; round++)
         {
-            var modelContent = await GenerateContentAsync(contents, functionDeclarations, cancellationToken);
-            var parts = modelContent["parts"]?.AsArray() ?? new JsonArray();
-            var functionCalls = parts
+            var modelContent = await GenerateContentAsync(contents, functionDeclarations, allowTools: true, cancellationToken);
+            var functionCalls = (modelContent["parts"]?.AsArray() ?? new JsonArray())
                 .Select(part => part?["functionCall"])
                 .Where(call => call != null)
                 .ToList();
 
-            // 5. arac istemediyse: cevap metni (dusunce parcalari haric) ve kullanilan araclar
+            // 5. arac istemediyse: cevap metni ve kullanilan araclar
             if (functionCalls.Count == 0)
             {
-                var reply = string.Concat(parts
-                    .Where(part => part?["text"] != null && part["thought"]?.GetValue<bool>() != true)
-                    .Select(part => part!["text"]!.GetValue<string>()));
-
-                return new ChatResponse
-                {
-                    Reply = string.IsNullOrWhiteSpace(reply) ? "Bu soruya bir cevap uretemedim." : reply.Trim(),
-                    ToolsUsed = toolsUsed
-                };
-            }
-
-            // tur siniri doldu ama model hala arac istiyor: araclar cagrilmaz
-            if (round == MaxToolRounds)
-            {
-                break;
+                return Answer(modelContent, toolsUsed);
             }
 
             // 4a. modelin cevabi gecmise ALDIGI GIBI eklenir (thoughtSignature ve id alanlari korunur;
@@ -133,10 +123,22 @@ public class GeminiChatService : IGeminiChatService
             contents.Add(new JsonObject { ["role"] = "user", ["parts"] = responseParts });
         }
 
-        _logger.LogWarning("Gemini {MaxRounds} arac turunda cevabi bitiremedi", MaxToolRounds);
+        // tur siniri doldu: model elindeki arac sonuclariyla son bir cevap yazar, bu istekte arac cagiramaz
+        _logger.LogWarning("Gemini {MaxRounds} arac turunda bitiremedi, aracsiz son cevap isteniyor", MaxToolRounds);
+        var finalContent = await GenerateContentAsync(contents, functionDeclarations, allowTools: false, cancellationToken);
+        return Answer(finalContent, toolsUsed);
+    }
+
+    // modelin cevabindaki yazilar birlestirilir (dusunce parcalari haric)
+    private static ChatResponse Answer(JsonObject modelContent, List<string> toolsUsed)
+    {
+        var reply = string.Concat((modelContent["parts"]?.AsArray() ?? new JsonArray())
+            .Where(part => part?["text"] != null && part["thought"]?.GetValue<bool>() != true)
+            .Select(part => part!["text"]!.GetValue<string>()));
+
         return new ChatResponse
         {
-            Reply = "Bu soru icin cok fazla adim gerekti. Lutfen soruyu daha kisa ve net sorun.",
+            Reply = string.IsNullOrWhiteSpace(reply) ? "Bu soruya bir cevap uretemedim." : reply.Trim(),
             ToolsUsed = toolsUsed
         };
     }
@@ -163,8 +165,9 @@ public class GeminiChatService : IGeminiChatService
 
     // Gemini REST: POST .../models/{model}:generateContent, anahtar x-goog-api-key basliginda (adreste degil)
     // temperature, topP, topK gonderilmez (modelin varsayilanlari kullanilir). donen: candidates[0].content
+    // allowTools false: model bu istekte arac cagiramaz, sadece yazi ile cevap verir (tur siniri dolunca)
     private async Task<JsonObject> GenerateContentAsync(JsonArray contents, JsonArray functionDeclarations,
-        CancellationToken cancellationToken)
+        bool allowTools, CancellationToken cancellationToken)
     {
         var body = new JsonObject
         {
@@ -176,32 +179,72 @@ public class GeminiChatService : IGeminiChatService
             ["contents"] = contents.DeepClone(),
             ["tools"] = new JsonArray(new JsonObject { ["functionDeclarations"] = functionDeclarations.DeepClone() })
         };
+        if (!allowTools)
+        {
+            // araclar tanimli kalir (gecmisteki arac cagrilari icin gerekli) ama yeni cagri yasaktir
+            body["toolConfig"] = new JsonObject
+            {
+                ["functionCallingConfig"] = new JsonObject { ["mode"] = "NONE" }
+            };
+        }
+        var bodyText = body.ToJsonString();
 
         var url = $"https://generativelanguage.googleapis.com/v1beta/models/{Uri.EscapeDataString(_model)}:generateContent";
-        using var request = new HttpRequestMessage(HttpMethod.Post, url)
-        {
-            Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json")
-        };
-        request.Headers.Add("x-goog-api-key", _apiKey);
 
-        using var response = await _httpClient.SendAsync(request, cancellationToken);
-        var json = await response.Content.ReadAsStringAsync(cancellationToken);
-
-        if (!response.IsSuccessStatusCode)
+        // en fazla 2 deneme: ilk denemede gecici hata (503, 429, zaman asimi) olursa kisa bir bekleme ve tekrar
+        for (var attempt = 1; ; attempt++)
         {
-            // Google'in hata govdesi loglanir (anahtar icermez); kullaniciya genel mesaj gider (controller)
-            _logger.LogError("Gemini hatasi {StatusCode}: {Body}", (int)response.StatusCode, Shorten(json));
-            throw new HttpRequestException($"Gemini istegi basarisiz: {(int)response.StatusCode}");
+            var lastAttempt = attempt == 2;
+
+            // bir HttpRequestMessage iki kez gonderilemez: her denemede yenisi
+            using var request = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = new StringContent(bodyText, Encoding.UTF8, "application/json")
+            };
+            request.Headers.Add("x-goog-api-key", _apiKey);
+
+            HttpResponseMessage response;
+            try
+            {
+                response = await _httpClient.SendAsync(request, cancellationToken);
+            }
+            catch (TaskCanceledException) when (!lastAttempt && !cancellationToken.IsCancellationRequested)
+            {
+                // HttpClient zaman asimi (kullanici sayfayi kapatmadi): bir kez daha dene
+                _logger.LogWarning("Gemini zaman asimi, tekrar deneniyor");
+                await Task.Delay(RetryDelay, cancellationToken);
+                continue;
+            }
+
+            using (response)
+            {
+                var json = await response.Content.ReadAsStringAsync(cancellationToken);
+
+                var temporary = response.StatusCode is HttpStatusCode.ServiceUnavailable or HttpStatusCode.TooManyRequests;
+                if (temporary && !lastAttempt)
+                {
+                    _logger.LogWarning("Gemini gecici hata {StatusCode}, tekrar deneniyor", (int)response.StatusCode);
+                    await Task.Delay(RetryDelay, cancellationToken);
+                    continue;
+                }
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    // Google'in hata govdesi loglanir (anahtar icermez); kullaniciya genel mesaj gider (controller)
+                    _logger.LogError("Gemini hatasi {StatusCode}: {Body}", (int)response.StatusCode, Shorten(json));
+                    throw new HttpRequestException($"Gemini istegi basarisiz: {(int)response.StatusCode}");
+                }
+
+                var content = JsonNode.Parse(json)?["candidates"]?[0]?["content"] as JsonObject;
+                if (content == null)
+                {
+                    // ornegin guvenlik filtresi cevabi engellediyse candidates bos gelir
+                    _logger.LogWarning("Gemini cevabinda content yok: {Body}", Shorten(json));
+                    throw new HttpRequestException("Gemini cevabinda content yok.");
+                }
+                return content;
+            }
         }
-
-        var content = JsonNode.Parse(json)?["candidates"]?[0]?["content"] as JsonObject;
-        if (content == null)
-        {
-            // ornegin guvenlik filtresi cevabi engellediyse candidates bos gelir
-            _logger.LogWarning("Gemini cevabinda content yok: {Body}", Shorten(json));
-            throw new HttpRequestException("Gemini cevabinda content yok.");
-        }
-        return content;
     }
 
     // asistanin kurallari (Turkce, Turkce karaktersiz). bugunun tarihi "yarin", "gelecek hafta" gibi sorular icin
@@ -213,9 +256,42 @@ public class GeminiChatService : IGeminiChatService
             "Sadece klinik, klinigin hizmetleri ve veterinerleri ile kullanicinin kendi verileri " +
             "(hayvanlari, asilari, randevulari) hakkinda cevap ver; baska konulari kibarca reddet. " +
             "Bilgi uydurma ve tahmin etme: gereken bilgiyi her zaman araclarla al. " +
-            "create_appointment veya cancel_appointment cagirmadan once ayrintilari (hayvan, islem, veteriner, " +
-            "tarih, saat veya iptal edilecek randevu) ozetle ve kullanicidan onay iste; araci ancak kullanici " +
-            "acikca evet dedikten sonra cagir. " +
+            // kim oldugunu bilmek: sohbet gecmisinde arac sonuclari yok, bu yuzden whoami her istekte bir kez cagrilir
+            "Cevap vermeden once whoami aracini cagirip kullanicinin adini ve rolunu ogren, sonra role gore konus: " +
+            "Veterinarian ve Admin klinikteki tum hayvanlari gorur, onlara 'klinikteki hayvanlar' de; " +
+            "Member sadece kendi hayvanlarini gorur, ona 'hayvaniniz' veya 'hayvanlariniz' de. " +
+            // araclarin yapamadigi isler: sohbetten yapilamaz, dogru sayfa ve dugme soylenir
+            "Hicbir aracin yapamadigi bir istek gelirse (ornegin asi eklemek, hayvan eklemek, randevuyu onaylamak) " +
+            "bunun sohbetten yapilamayacagini soyle ve kullanicinin rolune uygun sayfayi goster: " +
+            "asi ekleme sadece Veterinarian ve Admin yapar: Veterinarian icin 'Hayvanlar > hayvanin satirinda Detay > Yeni Asi', " +
+            "Admin icin 'Yonetim > Hayvanlar > Detay > Yeni Asi'; Member asi ekleyemez, asi kaydini veteriner girer. " +
+            "Hayvan ekleme: Member 'Hayvanlarim > Yeni Hayvan', Admin 'Yonetim > Hayvanlar > Yeni Hayvan'. " +
+            "Hayvan bilgisini duzenleme: Member 'Hayvanlarim > Duzenle'. " +
+            "Randevu tarihini degistirme: Member 'Randevularim > Duzenle'. " +
+            "Randevuyu onaylama, reddetme veya tamamlama: Veterinarian 'Randevularim > Detay > Onayla / Reddet / Tamamla'. " +
+            "Islem, veteriner ve klinik ayarlari: Admin 'Yonetim > Islemler / Veterinerler / Klinik Ayarlari'. " +
+            "Kullanicinin rolu bir isi hic yapamiyorsa bunu acikca soyle. " +
+            // hiz ve kota: her tur ayri bir Gemini istegi. birbirinden bagimsiz araclar ayni turda istenir
+            "Birbirinden bagimsiz araclari (ornegin whoami, list_my_pets, list_treatments, list_vets) tek tek degil " +
+            "ayni anda, tek turda cagir. " +
+            // randevu alma: once ozet ve onay, arac sadece "evet"ten sonra
+            "Randevu alma: hayvani, islemi ve veterineri araclarla bul. Kullanici veteriner soylemediyse o islemi yapan " +
+            "veterinerleri adlariyla say ve hangisini istedigini sor. create_appointment cagirmadan once tek mesajda ozetle: " +
+            "hayvan, islem, veteriner, tarih (gun adiyla) ve saat; sonra 'Onayliyor musunuz? (evet / hayir)' diye sor. " +
+            "create_appointment'i sadece kullanicinin son mesaji 'evet' veya acik bir onay ise cagir; aksi halde cagirma. " +
+            // sohbet gecmisinde sadece yazilar var, onceki arac sonuclari (id'ler) yok: id tahmin edilmez, tekrar bulunur
+            "Id numaralarini asla tahmin etme ve onceki mesajlardan hatirlamaya calisma: create_appointment'tan hemen once " +
+            "ayni istekte list_my_pets, list_treatments ve list_vets'i birlikte cagir ve ozetteki hayvan, islem ve " +
+            "veteriner adlarinin id'lerini bunlardan al. Id'ler ozetteki adlarla birebir ayni kayitlara ait olmali. " +
+            "Randevu olusunca durumunun Bekliyor oldugunu, veterinerin onaylayacagini soyle. " +
+            "cancel_appointment icin de once iptal edilecek randevuyu ozetle ve ayni sekilde onay iste. " +
+            "Bir arac hata donerse sebebini kullaniciya sade bir dille acikla ve ne yapabilecegini soyle. " +
+            // cevap bicimi
+            "Kullaniciya asla arac adi yazma (whoami, list_my_pets, create_appointment gibi); sadece sonucu anlat. " +
+            "Randevu durumlarini Turkce yaz: Pending = Bekliyor, Approved = Onaylandi, Rejected = Reddedildi, " +
+            "Completed = Tamamlandi, Cancelled = Iptal edildi. " +
+            "Cevaplarin acik ve belirli olsun: tarih, saat, ad ve ucret gibi bilgileri tam yaz, 'veya', 'olabilir' gibi " +
+            "belirsiz ifadeler kullanma. Id numaralarini kullaniciya yazma. " +
             "Kisa ve net cevap ver. Turkce yaz ama Turkce karakter kullanma (s, c, g, i, o, u harflerini kullan). " +
             "Duz metin yaz, Markdown kullanma (yildiz, # yok); liste gerekirse her maddeyi yeni satirda '- ' ile yaz. " +
             $"Bugunun tarihi: {today:yyyy-MM-dd} ({DayNames.Get(today.DayOfWeek)}).";

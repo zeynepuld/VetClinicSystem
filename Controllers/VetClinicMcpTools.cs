@@ -107,7 +107,8 @@ public class VetClinicMcpTools
     [Description("Bir evcil hayvanin asilarini hayvanin adiyla getirir: yapilan asilar (asi adi, yapildigi tarih, " +
                  "sonraki doz tarihi; en yeni once) ve yaklasan dozlar (bugun ve sonrasi; en yakin once). " +
                  "Member sadece kendi hayvanlarini, Admin ve Veterinarian tum hayvanlari gorur. " +
-                 "Ayni adda birden fazla hayvan varsa her biri sahibinin adiyla ayri doner.")]
+                 "Ayni adda birden fazla hayvan varsa her biri sahibinin adiyla ayri doner. " +
+                 "Hic asi veya yaklasan doz yoksa Message alaninda bunu soyleyen bir cumle vardir.")]
     public async Task<List<object>> GetPetVaccinations(
         [Description("Hayvanin adi (list_my_pets). Buyuk/kucuk harf fark etmez, ornek: Pamuk")] string petName)
     {
@@ -143,20 +144,34 @@ public class VetClinicMcpTools
                 continue;
             }
 
+            // sonraki dozu bugun veya sonra olanlar, en yakin once
+            var upcoming = pet.Vaccinations
+                .Where(v => v.NextDueDate >= today)
+                .OrderBy(v => v.NextDueDate)
+                .Select(v => new { v.VaccineName, v.NextDueDate })
+                .ToList();
+
+            // bos listeler yerine acik bir cumle: model "bulunamadi" ile "asi yok"u karistirmasin
+            string? message = null;
+            if (pet.Vaccinations.Count == 0)
+            {
+                message = $"{pet.Name} icin kayitli asi bulunmuyor.";
+            }
+            else if (upcoming.Count == 0)
+            {
+                message = $"{pet.Name} icin yaklasan asi dozu bulunmuyor.";
+            }
+
             result.Add(new
             {
                 PetName = pet.Name,
                 OwnerName = pet.Owner.FullName,
+                Message = message,
                 // yapilan asilar
                 PastVaccinations = pet.Vaccinations
                     .Select(v => new { v.VaccineName, v.AdministeredDate, v.NextDueDate })
                     .ToList(),
-                // sonraki dozu bugun veya sonra olanlar, en yakin once
-                UpcomingDoses = pet.Vaccinations
-                    .Where(v => v.NextDueDate >= today)
-                    .OrderBy(v => v.NextDueDate)
-                    .Select(v => new { v.VaccineName, v.NextDueDate })
-                    .ToList()
+                UpcomingDoses = upcoming
             });
         }
 

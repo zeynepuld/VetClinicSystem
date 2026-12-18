@@ -28,8 +28,9 @@ builder.Services.AddScoped<IVetPhotoService, VetPhotoService>(); // veteriner fo
 
 // AI Asistan sohbeti (Gemini + kendi MCP sunucumuz). HttpClient'i IHttpClientFactory verir
 // Gemini:ApiKey sadece user-secrets'ta, Gemini:Model appsettings.json'da
+// zaman asimi tek bir Gemini istegi icin; asilirsa servis bir kez daha dener (en kotu durumda ~1 dakika)
 builder.Services.AddHttpClient<IGeminiChatService, GeminiChatService>(client =>
-    client.Timeout = TimeSpan.FromSeconds(60));
+    client.Timeout = TimeSpan.FromSeconds(30));
 
 // model baglama hazir mesajlari ingilizce gelir ("The field X must be a number." gibi), turkce yapildi
 builder.Services.Configure<MvcOptions>(options =>
