@@ -11,6 +11,7 @@
     --vk-mor: #4a3a7e;           /* basliklar, logo "Veteriner" yazisi */
     --vk-pembe: #f08ab8;         /* "Uye Ol" dugmesi, logo "Klinigi" yazisi */
     --vk-pembe-koyu: #e2709f;    /* pembe dugmenin uzerine gelince */
+    --vk-pembe-dugme-yazi: #3d2f6b; /* pembe dugmelerin yazisi: koyu mor (beyaz okunmuyordu). koyu temada da ayni */
     --vk-pembe-yazi: #c0538a;    /* pembe renkli yazilar ve baglantilar */
     --vk-lila: #e4dafa;          /* secili menu ogesi */
     --vk-lila-cizgi: #d6c8f3;    /* cerceveli dugmenin cizgisi */
@@ -171,13 +172,13 @@ body {
 /* ---------- 4. Dugmeler ---------- */
 /* Bootstrap dugmeleri --bs-btn-... degiskenleriyle boyanir; biz sadece degiskenleri veriyoruz */
 .btn-vk-pembe {
-    --bs-btn-color: #fff;
+    --bs-btn-color: var(--vk-pembe-dugme-yazi);
     --bs-btn-bg: var(--vk-pembe);
     --bs-btn-border-color: var(--vk-pembe);
-    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-color: var(--vk-pembe-dugme-yazi);
     --bs-btn-hover-bg: var(--vk-pembe-koyu);
     --bs-btn-hover-border-color: var(--vk-pembe-koyu);
-    --bs-btn-active-color: #fff;
+    --bs-btn-active-color: var(--vk-pembe-dugme-yazi);
     --bs-btn-active-bg: var(--vk-pembe-koyu);
     --bs-btn-active-border-color: var(--vk-pembe-koyu);
     font-weight: 500;
@@ -778,13 +779,14 @@ body {
 
 /* Kaydet, Giris Yap, Randevu Al: ana eylem -> pembe */
 .btn-success {
-    --bs-btn-color: #fff;
+    --bs-btn-color: var(--vk-pembe-dugme-yazi);
     --bs-btn-bg: var(--vk-pembe);
     --bs-btn-border-color: var(--vk-pembe);
-    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-color: var(--vk-pembe-dugme-yazi);
     --bs-btn-hover-bg: var(--vk-pembe-koyu);
     --bs-btn-hover-border-color: var(--vk-pembe-koyu);
-    --bs-btn-active-color: #fff;
+    --bs-btn-active-color: var(--vk-pembe-dugme-yazi);
+    --bs-btn-disabled-color: var(--vk-pembe-dugme-yazi);
     --bs-btn-active-bg: var(--vk-pembe-koyu);
     --bs-btn-active-border-color: var(--vk-pembe-koyu);
     --bs-btn-disabled-bg: var(--vk-pembe);
@@ -1030,4 +1032,10 @@ select[multiple] option:checked {
     .giris-karti {
         padding: 2rem 1.25rem;
     }
+}
+
+/* uyari kutusu icindeki kod: pembe yerine kutunun kendi yazi rengi (lila zeminde pembe okunmuyordu) */
+.alert code {
+    color: inherit;
+    font-weight: 600;
 }
