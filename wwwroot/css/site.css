@@ -181,6 +181,10 @@ body {
     --bs-btn-active-color: var(--vk-pembe-dugme-yazi);
     --bs-btn-active-bg: var(--vk-pembe-koyu);
     --bs-btn-active-border-color: var(--vk-pembe-koyu);
+    /* pasifken de pembe kalsin (ana sayfadaki "Devam", veteriner hesabinda) - btn-success ile ayni */
+    --bs-btn-disabled-color: var(--vk-pembe-dugme-yazi);
+    --bs-btn-disabled-bg: var(--vk-pembe);
+    --bs-btn-disabled-border-color: var(--vk-pembe);
     font-weight: 500;
 }
 
