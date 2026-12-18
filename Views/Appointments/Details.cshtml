@@ -8,6 +8,7 @@
     var canApprove = ViewData["CanApprove"] as bool? ?? false;
     var canReject = ViewData["CanReject"] as bool? ?? false;
     var canComplete = ViewData["CanComplete"] as bool? ?? false;
+    var canDelete = ViewData["CanDelete"] as bool? ?? false;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -34,6 +35,10 @@
         @if (canComplete)
         {
             <a asp-action="Complete" asp-route-id="@Model.Id" class="btn btn-primary">Tamamla</a>
+        }
+        @if (canDelete)
+        {
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">Sil</a>
         }
         <a asp-action="Index" class="btn btn-secondary">Listeye Don</a>
     </div>

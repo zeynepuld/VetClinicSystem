@@ -6,6 +6,7 @@
 //   olusturma/duzenleme -> Admin tum hayvanlar, Member sadece kendi hayvanlari, Veterinarian hicbiri
 //   onay/red            -> Admin tum randevularda, Veterinarian sadece kendi randevusunda
 //   tamamlama           -> sadece randevunun veterineri
+//   silme               -> sadece Admin, muayene notu olan (Completed) randevu haric
 using System.ComponentModel.DataAnnotations;
 using VetClinicSystem.Models;
 
@@ -85,6 +86,19 @@ public interface IAppointmentService
     // randevu iptali: yetki, durum ve 24 saat (GetCancelBlockReason) kontrol edilir
     // kayit silinmez, durum Cancelled olur. basarili ise null, degilse ekranda gosterilecek mesaj doner
     Task<string?> CancelAsync(int id, string userId, string role);
+
+    // --- silme: sadece Admin. muayene notu olan (Completed) randevu silinemez ---
+    // diger durumlar (Pending, Approved, Rejected, Cancelled) silinebilir
+
+    // silinebilir mi? silinebilirse null, degilse ekranda gosterilecek mesaj
+    // (randevu ExamNote ile yuklenmemis olsa da Completed durumu engel sayilir)
+    string? GetDeleteBlockReason(Appointment appointment, string role);
+
+    // GetDeleteBlockReason null ise true (Sil butonunu gostermek icin)
+    bool CanDelete(Appointment appointment, string role);
+
+    // randevuyu veritabanindan tamamen siler. basarili ise null, degilse ekranda gosterilecek mesaj
+    Task<string?> DeleteAsync(int id, string role);
 
     // --- onay, red ve tamamlama: basarili ise null, degilse ekranda gosterilecek mesaj ---
     // onay ve red: Admin (tum randevular) veya randevunun veterineri. tamamlama: sadece randevunun veterineri

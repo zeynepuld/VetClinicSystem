@@ -1,7 +1,7 @@
 // randevularin listelenmesi, olusturulmasi, detayi ve veteriner paneli (onay/red)
 // gorme: Member sadece kendi hayvanlarinin randevularini, Veterinarian sadece kendi randevularini, Admin tumunu gorur
 // olusturma, duzenleme, iptal: Admin ve Member. onay ve red: Admin veya randevunun veterineri
-// tamamlama (muayene notu): sadece randevunun veterineri
+// tamamlama (muayene notu): sadece randevunun veterineri. silme: sadece Admin (muayene notu olan haric)
 // tum randevu kurallari IAppointmentService icindedir, controller sadece servisi cagirir
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -94,6 +94,11 @@ public class AppointmentsController : Controller
             .Where(a => _appointmentService.CanReject(a, userId, role))
             .Select(a => a.Id)
             .ToHashSet();
+        // silme (sadece Admin, muayene notu olmayan randevular): DeletableIds -> Sil gosterilir
+        ViewData["DeletableIds"] = appointments
+            .Where(a => _appointmentService.CanDelete(a, role))
+            .Select(a => a.Id)
+            .ToHashSet();
 
         return View(model);
     }
@@ -114,6 +119,7 @@ public class AppointmentsController : Controller
         ViewData["CanApprove"] = _appointmentService.CanApprove(appointment, userId, role);
         ViewData["CanReject"] = _appointmentService.CanReject(appointment, userId, role);
         ViewData["CanComplete"] = _appointmentService.CanComplete(appointment, userId, role);
+        ViewData["CanDelete"] = _appointmentService.CanDelete(appointment, role);
         return View(appointment);
     }
 
@@ -433,6 +439,56 @@ public class AppointmentsController : Controller
         }
 
         TempData["Success"] = "Randevu iptal edildi.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // GET: /Appointments/Delete/5 -> onay sayfasi (randevu ozeti)
+    [HttpGet]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var role = CurrentRole();
+
+        // Admin tum randevulari gorur: null ise kayit yok
+        var appointment = await _appointmentService.GetForViewAsync(id, CurrentUserId(), role);
+        if (appointment == null)
+        {
+            return NotFound();
+        }
+
+        // kural servisten gelir (muayene notu olan randevu silinemez). izin yoksa mesajla detay sayfasina donulur
+        var blockReason = _appointmentService.GetDeleteBlockReason(appointment, role);
+        if (blockReason != null)
+        {
+            TempData["Error"] = blockReason;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        return View(appointment);
+    }
+
+    // POST: /Appointments/Delete/5
+    [HttpPost, ActionName("Delete")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> DeleteConfirmed(int id)
+    {
+        var role = CurrentRole();
+
+        if (await _appointmentService.GetForViewAsync(id, CurrentUserId(), role) == null)
+        {
+            return NotFound();
+        }
+
+        // kural servis icinde tekrar kontrol edilir (onay sayfasi acikken randevu tamamlanmis olabilir)
+        var error = await _appointmentService.DeleteAsync(id, role);
+        if (error != null)
+        {
+            TempData["Error"] = error;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        TempData["Success"] = "Randevu silindi.";
         return RedirectToAction(nameof(Index));
     }
 

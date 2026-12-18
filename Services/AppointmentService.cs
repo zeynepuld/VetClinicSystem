@@ -179,6 +179,51 @@ public class AppointmentService : IAppointmentService
         return null;
     }
 
+    public string? GetDeleteBlockReason(Appointment appointment, string role)
+    {
+        if (role != "Admin")
+        {
+            return "Randevuyu sadece Admin silebilir.";
+        }
+
+        // tamamlanan randevunun notu ayni kayitta olusturulur: Completed durumu da not var demektir
+        // (listelerde not yuklenmedigi icin durum da kontrol edilir)
+        if (appointment.ExamNote != null || appointment.State == AppointmentState.Completed)
+        {
+            return "Muayene notu olan randevu silinemez.";
+        }
+
+        return null;
+    }
+
+    public bool CanDelete(Appointment appointment, string role)
+    {
+        return GetDeleteBlockReason(appointment, role) == null;
+    }
+
+    public async Task<string?> DeleteAsync(int id, string role)
+    {
+        // not ile birlikte okunur ki kural kesin uygulansin
+        var appointment = await _context.Appointments
+            .Include(a => a.ExamNote)
+            .FirstOrDefaultAsync(a => a.Id == id);
+        if (appointment == null)
+        {
+            return "Randevu bulunamadi.";
+        }
+
+        var blockReason = GetDeleteBlockReason(appointment, role);
+        if (blockReason != null)
+        {
+            return blockReason;
+        }
+
+        // randevuya bagli baska kayit yok (muayene notu olan zaten silinemez)
+        _context.Appointments.Remove(appointment);
+        await _context.SaveChangesAsync();
+        return null;
+    }
+
     public bool CanApprove(Appointment appointment, string userId, string role)
     {
         return GetApproveBlockReason(appointment, userId, role) == null;

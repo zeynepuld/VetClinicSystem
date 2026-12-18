@@ -8,6 +8,7 @@
     var tooLateIds = ViewData["TooLateIds"] as HashSet<int> ?? new HashSet<int>();
     var approvableIds = ViewData["ApprovableIds"] as HashSet<int> ?? new HashSet<int>();
     var rejectableIds = ViewData["RejectableIds"] as HashSet<int> ?? new HashSet<int>();
+    var deletableIds = ViewData["DeletableIds"] as HashSet<int> ?? new HashSet<int>();
 }
 
 <table class="table table-striped align-middle">
@@ -62,6 +63,10 @@
                                   onsubmit="return confirm('Randevu reddedilsin mi?');">
                                 <button type="submit" class="btn btn-sm btn-outline-danger">Reddet</button>
                             </form>
+                        }
+                        @if (deletableIds.Contains(a.Id))
+                        {
+                            <a asp-action="Delete" asp-route-id="@a.Id" class="btn btn-sm btn-danger">Sil</a>
                         }
                     </div>
                     @if (tooLateIds.Contains(a.Id))
