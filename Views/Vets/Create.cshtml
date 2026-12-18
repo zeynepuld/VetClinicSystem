@@ -7,7 +7,8 @@
     <div class="col-md-6">
         <h1 class="h3 mb-4">@ViewData["Title"]</h1>
 
-        <form asp-action="Create" method="post">
+        @* dosya yuklemek icin form multipart/form-data olmali *@
+        <form asp-action="Create" method="post" enctype="multipart/form-data">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
             <div class="mb-3">
@@ -20,6 +21,20 @@
                 <label asp-for="Title" class="form-label"></label>
                 <input asp-for="Title" class="form-control" placeholder="orn: Uzm. Vet. Hek." />
                 <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Photo" class="form-label"></label>
+                <input asp-for="Photo" class="form-control" />
+                <div class="form-text">Istege bagli. jpg, png veya webp; en fazla 2 MB. Fotograf yoksa bas harfler gosterilir.</div>
+                <span asp-validation-for="Photo" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Bio" class="form-label"></label>
+                <textarea asp-for="Bio" class="form-control" rows="3" maxlength="300"></textarea>
+                <div class="form-text">En fazla 300 karakter. Ana sayfadaki ekip kartinda gorunur.</div>
+                <span asp-validation-for="Bio" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
@@ -44,4 +59,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/resim-dogrulama.js" asp-append-version="true"></script>
 }

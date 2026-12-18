@@ -1,8 +1,255 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model HomeViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    // bu sayfa kenardan kenara seritler kullanir (bkz. _Layout)
+    ViewData["TamGenislik"] = true;
+
+    // klinik bilgileri: Clinic tablosunda varsa oradan, yoksa sabit
+    var adres = string.IsNullOrWhiteSpace(Model.Address) ? "Serdivan / Sakarya" : Model.Address;
+    var telefon = string.IsNullOrWhiteSpace(Model.Phone) ? "0264 000 00 00" : Model.Phone;
+    // WhatsApp ve e-posta Clinic tablosunda yok, sabit
+    const string whatsapp = "0555 000 00 00";
+    const string eposta = "info@veterinerklinigi.com";
+
+    // "tel:" ve "wa.me" baglantilari icin sadece rakamlar; wa.me ulke koduyla ister (0555... -> 90555...)
+    string Rakamlar(string s) => new string(s.Where(char.IsDigit).ToArray());
+    var whatsappLink = "https://wa.me/90" + Rakamlar(whatsapp).TrimStart('0');
+
+    // hizmet ikon kutularinin renk sirasi (final.png): pembe, lila, seftali, mint
+    int[] hizmetRenkleri = { 1, 0, 3, 2 };
+
+    // Veterinarian randevu olusturamaz (sadece Admin ve Member), formu gondermesi engellenir
+    var veterinerMi = User.IsInRole("Veterinarian");
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@* ---------- 1. Biz kimiz + calisma saatleri ---------- *@
+<section class="bolum">
+    <div class="container">
+        <div class="row g-4 g-lg-5 align-items-center">
+            <div class="col-lg-7">
+                <span class="ust-baslik">HAKKIMIZDA</span>
+                <h1 class="biz-kimiz-baslik">Biz kimiz?</h1>
+                <p class="aciklama mb-4">
+                    Sakarya'da evcil dostlarinizin sagligi icin calisan bir veteriner klinigiyiz.
+                    Uzman hekimlerimiz muayene, asi ve bakim hizmetleri veriyor; siz de randevunuzu,
+                    asi takviminizi ve muayene notlarinizi online takip ediyorsunuz.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="etiket"><partial name="_PatiIkon" /> Sevgi</span>
+                    <span class="etiket"><partial name="_PatiIkon" /> Guven</span>
+                    <span class="etiket"><partial name="_PatiIkon" /> Uzmanlik</span>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="saat-karti">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2>Calisma saatleri</h2>
+                        @* acik/kapali bilgisi sunucuda, ClinicService.IsOpenAt ile hesaplandi *@
+                        @if (Model.IsOpenNow)
+                        {
+                            <span class="durum-rozeti acik">&bull; Su an acik</span>
+                        }
+                        else
+                        {
+                            <span class="durum-rozeti kapali">&bull; Su an kapali</span>
+                        }
+                    </div>
+
+                    @if (!Model.WorkingHours.Any())
+                    {
+                        <p class="text-muted mb-0">Calisma saatleri henuz girilmedi.</p>
+                    }
+                    @foreach (var gun in Model.WorkingHours)
+                    {
+                        var bugunMu = gun.DayOfWeek == Model.Today;
+                        <div class="saat-satiri @(bugunMu ? "bugun" : "") @(gun.IsClosed ? "kapali" : "")">
+                            <span>@DayNames.Get(gun.DayOfWeek)@(bugunMu ? " (bugun)" : "")</span>
+                            <span>@(gun.IsClosed ? "Kapali" : $"{gun.OpenTime:HH:mm} - {gun.CloseTime:HH:mm}")</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* ---------- 2. Hemen randevu al ---------- *@
+<section class="bolum-randevu">
+    <div class="container">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-4">
+                <span class="ust-baslik">RANDEVU</span>
+                <h2 class="bolum-baslik mb-2">Hemen randevu al</h2>
+                <p class="aciklama mb-0">Uygun saat, hekimin musaitligi ve diger randevular otomatik kontrol edilir.</p>
+            </div>
+
+            <div class="col-lg-8">
+                @* GET formu: secimler adrese eklenir -> /Appointments/Create?treatmentId=..&vetId=..&date=..
+                   giris yoksa [Authorize] once Login'e (ReturnUrl ile) gonderir, giristen sonra form dolu acilir *@
+                <form class="randevu-formu" method="get" asp-controller="Appointments" asp-action="Create">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-sm-6 col-md-3">
+                            <label for="treatmentId" class="form-label">Hizmet</label>
+                            <select id="treatmentId" name="treatmentId" class="form-select" required>
+                                <option value="">Hizmet secin</option>
+                                @foreach (var t in Model.Treatments)
+                                {
+                                    <option value="@t.Id">@t.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-sm-6 col-md-3">
+                            <label for="vetId" class="form-label">Veteriner</label>
+                            <select id="vetId" name="vetId" class="form-select" required>
+                                <option value="">Veteriner secin</option>
+                                @foreach (var v in Model.Vets)
+                                {
+                                    <option value="@v.Id">@v.FullName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-sm-6 col-md-3">
+                            <label for="date" class="form-label">Tarih</label>
+                            @* type="date" degeri yyyy-MM-dd bicimindedir; min ile gecmis gunler secilemez *@
+                            <input id="date" name="date" type="date" class="form-control" required
+                                   min="@Model.MinDate.ToString("yyyy-MM-dd")" value="@Model.MinDate.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="col-sm-6 col-md-3 d-grid">
+                            <button type="submit" class="btn btn-vk-pembe" disabled="@veterinerMi">Devam</button>
+                        </div>
+                    </div>
+                    @if (veterinerMi)
+                    {
+                        <p class="small text-muted mt-2 mb-0">Veteriner hesabiyla randevu olusturulamaz.</p>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* ---------- 3. Hizmetlerimiz ---------- *@
+<section class="bolum" id="hizmetler">
+    <div class="container">
+        <span class="ust-baslik">HIZMETLER</span>
+        <h2 class="bolum-baslik">Hizmetlerimiz</h2>
+
+        @if (!Model.Treatments.Any())
+        {
+            <p class="text-muted">Hizmet listesi yakinda.</p>
+        }
+        @* iki sutunlu liste: md ve ustunde 2 sutun, dar ekranda tek sutun *@
+        <div class="row row-cols-1 row-cols-md-2 g-3">
+            @for (var i = 0; i < Model.Treatments.Count; i++)
+            {
+                var t = Model.Treatments[i];
+                <div class="col">
+                    <div class="hizmet">
+                        <span class="ikon-kutusu pastel-@(hizmetRenkleri[i % 4])"><partial name="_PatiIkon" /></span>
+                        <div>
+                            <div class="hizmet-ad">@t.Name</div>
+                            <div class="hizmet-sure">@t.DurationMinutes dk</div>
+                        </div>
+                        @* tr-TR bicimi: 1.000 TL, kurus varsa 999,5 TL *@
+                        <span class="hizmet-ucret">@t.Price.ToString("#,0.##") TL</span>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@* ---------- 4. Ekip Uyelerimiz ---------- *@
+<section class="bolum pt-0" id="ekibimiz">
+    <div class="container">
+        <div class="text-center">
+            <span class="ust-baslik">EKIBIMIZ</span>
+            <h2 class="bolum-baslik mb-4">Ekip Uyelerimiz</h2>
+        </div>
+
+        @if (!Model.Vets.Any())
+        {
+            <p class="text-muted text-center">Ekip bilgisi yakinda.</p>
+        }
+        else
+        {
+            <div class="ekip-alani">
+                @* oklar seridi bir kart genisligi kaydirir (ana-sayfa.js) *@
+                <button type="button" class="ekip-ok ekip-ok-sol" data-yon="-1" aria-label="Onceki hekimler"><i class="bi bi-arrow-left"></i></button>
+
+                <div class="ekip-serit" id="ekipSerit">
+                    @foreach (var v in Model.Vets)
+                    {
+                        // unvan + uzmanliklar: "Uzm. Vet. Hek. · Kucuk Hayvanlar, Cerrahi"
+                        var uzmanliklar = string.Join(", ", v.Professions.OrderBy(p => p.Name).Select(p => p.Name));
+                        var unvanSatiri = string.Join(" · ", new[] { v.Title, uzmanliklar }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+                        <article class="ekip-kart">
+                            <div class="ekip-foto">
+                                <partial name="_VetFoto" model="v" />
+                                @if (string.IsNullOrEmpty(v.PhotoPath))
+                                {
+                                    <span class="ekip-pati" aria-hidden="true"><partial name="_PatiIkon" /></span>
+                                }
+                            </div>
+                            <h3>@v.FullName</h3>
+                            @if (unvanSatiri != "")
+                            {
+                                <p class="ekip-unvan">@unvanSatiri</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(v.Bio))
+                            {
+                                <p class="ekip-bio">@v.Bio</p>
+                            }
+                        </article>
+                    }
+                </div>
+
+                <button type="button" class="ekip-ok ekip-ok-sag" data-yon="1" aria-label="Sonraki hekimler"><i class="bi bi-arrow-right"></i></button>
+            </div>
+        }
+    </div>
+</section>
+
+@* ---------- 5. Iletisim ---------- *@
+<section class="bolum pt-0" id="iletisim">
+    <div class="container">
+        <span class="ust-baslik">ILETISIM</span>
+        <h2 class="bolum-baslik">Bize ulasin</h2>
+
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="iletisim-karti">
+                    <h3>Iletisim bilgileri</h3>
+                    <div class="iletisim-satiri"><i class="bi bi-geo-alt"></i><span>Adres: @adres</span></div>
+                    <div class="iletisim-satiri"><i class="bi bi-telephone"></i><span>Telefon: <a href="tel:@Rakamlar(telefon)">@telefon</a></span></div>
+                    <div class="iletisim-satiri"><i class="bi bi-whatsapp"></i><span>WhatsApp: <a href="@whatsappLink" target="_blank" rel="noopener">@whatsapp</a></span></div>
+                    <div class="iletisim-satiri"><i class="bi bi-envelope"></i><span>E-posta: <a href="mailto:@eposta">@eposta</a></span></div>
+
+                    <div class="small mt-4 mb-2">Sosyal Medya</div>
+                    @* klinigin gercek hesap adresleri girilince href'ler degistirilir *@
+                    <div class="sosyal-liste">
+                        <a class="sosyal" href="#" aria-label="Facebook"><i class="bi bi-facebook"></i>Facebook</a>
+                        <a class="sosyal" href="#" aria-label="Instagram"><i class="bi bi-instagram"></i>Instagram</a>
+                        <a class="sosyal" href="#" aria-label="X"><i class="bi bi-twitter-x"></i>X</a>
+                        <a class="sosyal" href="#" aria-label="LinkedIn"><i class="bi bi-linkedin"></i>LinkedIn</a>
+                        <a class="sosyal" href="#" aria-label="YouTube"><i class="bi bi-youtube"></i>YouTube</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                @* harita: Google Haritalar'in anahtarsiz gomme adresi, klinigin adresiyle aranir *@
+                <div class="harita">
+                    <iframe src="https://www.google.com/maps?q=@Uri.EscapeDataString(adres)&output=embed"
+                            title="Klinik konumu: @adres" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/ana-sayfa.js" asp-append-version="true"></script>
+}

@@ -1,6 +1,7 @@
 // veterinerlerin listelenmesi, eklenmesi, duzenlenmesi ve silinmesi. sadece Admin
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using VetClinicSystem.Models;
 using VetClinicSystem.Services;
@@ -13,13 +14,15 @@ public class VetsController : Controller
     private readonly IVetService _vetService;
     private readonly ITreatmentService _treatmentService;
     private readonly IAvailabilityService _availabilityService;
+    private readonly IVetPhotoService _photoService;
 
     public VetsController(IVetService vetService, ITreatmentService treatmentService,
-        IAvailabilityService availabilityService)
+        IAvailabilityService availabilityService, IVetPhotoService photoService)
     {
         _vetService = vetService;
         _treatmentService = treatmentService;
         _availabilityService = availabilityService;
+        _photoService = photoService;
     }
 
     // GET: /Vets
@@ -41,12 +44,14 @@ public class VetsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(VetCreateViewModel model)
     {
+        await ValidatePhotoAsync(model.Photo);
         if (!ModelState.IsValid)
         {
             return View(model);
         }
 
-        var result = await _vetService.CreateAsync(model.FullName, model.Title, model.Email, model.Password);
+        var result = await _vetService.CreateAsync(model.FullName, model.Title, model.Bio, model.Photo,
+            model.Email, model.Password);
         if (result.Succeeded)
         {
             TempData["Success"] = "Veteriner ve giris hesabi olusturuldu.";
@@ -76,6 +81,8 @@ public class VetsController : Controller
             Id = vet.Id,
             FullName = vet.FullName,
             Title = vet.Title,
+            Bio = vet.Bio,
+            CurrentPhotoPath = vet.PhotoPath,
             Email = vet.User?.Email,
             SelectedProfessionIds = vet.Professions.Select(p => p.Id).ToList(),
             SelectedTreatmentIds = vet.Treatments.Select(t => t.Id).ToList()
@@ -94,6 +101,7 @@ public class VetsController : Controller
             return NotFound();
         }
 
+        await ValidatePhotoAsync(model.Photo);
         if (!ModelState.IsValid)
         {
             // hata varsa secim kutularinin secenekleri tekrar doldurulur
@@ -101,8 +109,8 @@ public class VetsController : Controller
             return View(model);
         }
 
-        var updated = await _vetService.UpdateAsync(model.Id, model.FullName, model.Title,
-            model.SelectedProfessionIds, model.SelectedTreatmentIds);
+        var updated = await _vetService.UpdateAsync(model.Id, model.FullName, model.Title, model.Bio,
+            model.Photo, model.RemovePhoto, model.SelectedProfessionIds, model.SelectedTreatmentIds);
         if (!updated)
         {
             return NotFound();
@@ -238,6 +246,22 @@ public class VetsController : Controller
             TempData["Error"] = "Musaitlik araligi bulunamadi.";
         }
         return RedirectToAction(nameof(Availability), new { id = vetId });
+    }
+
+    // fotograf secildiyse servisin kurallarina gore kontrol edilir (dosyanin icerigi dahil), hata forma eklenir
+    // uzanti ve boyut zaten [ImageFile] ile kontrol edildi; o hata varsa tekrar mesaj eklenmez
+    private async Task ValidatePhotoAsync(IFormFile? photo)
+    {
+        if (photo == null || ModelState.GetFieldValidationState("Photo") == ModelValidationState.Invalid)
+        {
+            return;
+        }
+
+        var error = await _photoService.ValidateAsync(photo);
+        if (error != null)
+        {
+            ModelState.AddModelError("Photo", error);
+        }
     }
 
     // edit formundaki coklu secim kutularinin seceneklerini doldurur

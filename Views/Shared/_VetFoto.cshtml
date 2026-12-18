@@ -1,0 +1,11 @@
+@model Vet
+@* veterinerin fotografi; fotograf yoksa bas harfler pastel renkli kutuda gosterilir
+   renk Id'ye gore 4 pastel renkten biri olur. boyutu ust elemandaki --foto-boyut degiskeni belirler *@
+@if (!string.IsNullOrEmpty(Model.PhotoPath))
+{
+    <img class="vet-foto" src="@Model.PhotoPath" alt="@Model.FullName" />
+}
+else
+{
+    <span class="vet-foto vet-bas-harf pastel-@(Model.Id % 4)" role="img" aria-label="@Model.FullName">@Model.Initials</span>
+}

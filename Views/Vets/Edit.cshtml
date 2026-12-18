@@ -7,10 +7,12 @@
     <div class="col-md-6">
         <h1 class="h3 mb-4">@ViewData["Title"]</h1>
 
-        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+        @* dosya yuklemek icin form multipart/form-data olmali *@
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
             <input type="hidden" asp-for="Id" />
             <input type="hidden" asp-for="Email" />
+            <input type="hidden" asp-for="CurrentPhotoPath" />
 
             <div class="mb-3">
                 <label asp-for="Email" class="form-label"></label>
@@ -27,6 +29,31 @@
                 <label asp-for="Title" class="form-label"></label>
                 <input asp-for="Title" class="form-control" />
                 <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+
+            @* mevcut fotograf (yoksa bas harfler) ve yeni fotograf secimi *@
+            <div class="mb-3">
+                <label asp-for="Photo" class="form-label"></label>
+                <div class="d-flex align-items-center gap-3 mb-2" style="--foto-boyut: 5rem">
+                    <partial name="_VetFoto" model="@(new Vet { Id = Model.Id, FullName = Model.FullName, PhotoPath = Model.CurrentPhotoPath })" />
+                    @if (!string.IsNullOrEmpty(Model.CurrentPhotoPath))
+                    {
+                        <div class="form-check">
+                            <input asp-for="RemovePhoto" class="form-check-input" />
+                            <label asp-for="RemovePhoto" class="form-check-label"></label>
+                        </div>
+                    }
+                </div>
+                <input asp-for="Photo" class="form-control" />
+                <div class="form-text">jpg, png veya webp; en fazla 2 MB. Yeni fotograf secilirse eskisi silinir.</div>
+                <span asp-validation-for="Photo" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Bio" class="form-label"></label>
+                <textarea asp-for="Bio" class="form-control" rows="3" maxlength="300"></textarea>
+                <div class="form-text">En fazla 300 karakter. Ana sayfadaki ekip kartinda gorunur.</div>
+                <span asp-validation-for="Bio" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
@@ -51,4 +78,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/resim-dogrulama.js" asp-append-version="true"></script>
 }

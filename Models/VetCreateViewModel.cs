@@ -14,6 +14,15 @@ public class VetCreateViewModel
     [Display(Name = "Unvan")]
     public string? Title { get; set; }
 
+    [StringLength(300, ErrorMessage = "Kisa aciklama en fazla {1} karakter olabilir.")]
+    [Display(Name = "Kisa aciklama")]
+    public string? Bio { get; set; }
+
+    // istege bagli fotograf (jpg, png, webp; en fazla 2 MB)
+    [ImageFile]
+    [Display(Name = "Fotograf")]
+    public IFormFile? Photo { get; set; }
+
     [Required(ErrorMessage = "E-posta zorunludur.")]
     [EmailAddress(ErrorMessage = "Gecerli bir e-posta adresi girin.")]
     [Display(Name = "E-posta")]

@@ -4,7 +4,11 @@
 }
 
 <h1 class="h3 mb-3">@ViewData["Title"]</h1>
-<p>Bu veterineri silmek istediginize emin misiniz? Veterinerin giris hesabi ve musaitlik saatleri de silinecek.</p>
+<p>Bu veterineri silmek istediginize emin misiniz? Veterinerin giris hesabi, musaitlik saatleri ve fotografi da silinecek.</p>
+
+<div class="mb-3" style="--foto-boyut: 5rem">
+    <partial name="_VetFoto" model="Model" />
+</div>
 
 <dl class="row">
     <dt class="col-sm-3">Ad Soyad</dt>

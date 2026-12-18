@@ -117,11 +117,11 @@
                         <td>
                             @if (tool.Writes)
                             {
-                                <span class="badge bg-warning text-dark">Veri yazar</span>
+                                <span class="rozet rozet-bekliyor">Veri yazar</span>
                             }
                             else
                             {
-                                <span class="badge bg-secondary">Okuma</span>
+                                <span class="rozet rozet-iptal">Okuma</span>
                             }
                         </td>
                     </tr>
@@ -145,7 +145,7 @@
             <li>
                 Yeni bir terminalde calistirin:
                 <div class="d-flex align-items-start gap-2 my-1">
-                    <pre id="inspector-cmd" class="bg-light border rounded p-2 mb-0 flex-grow-1">npx @@modelcontextprotocol/inspector@@1.0.9</pre>
+                    <pre id="inspector-cmd" class="kod-blogu mb-0 flex-grow-1">npx @@modelcontextprotocol/inspector@@1.0.9</pre>
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-copy="inspector-cmd">Kopyala</button>
                 </div>
                 Terminalde yazan <code>http://localhost:6274/?MCP_PROXY_AUTH_TOKEN=...</code> adresini acin.
@@ -161,7 +161,7 @@
         <h2 class="h6 mt-4">Claude Code</h2>
         <p class="mb-1">Terminalde calistirin (tum projelerde kullanmak icin <code>--scope user</code> ekleyin):</p>
         <div class="d-flex align-items-start gap-2 mb-1">
-            <pre id="claude-code-cmd" class="bg-light border rounded p-2 mb-0 flex-grow-1 text-wrap text-break">claude mcp add --transport http vetclinic @Model.McpUrl --header "Authorization: Bearer @tokenText"</pre>
+            <pre id="claude-code-cmd" class="kod-blogu mb-0 flex-grow-1 text-wrap text-break">claude mcp add --transport http vetclinic @Model.McpUrl --header "Authorization: Bearer @tokenText"</pre>
             <button type="button" class="btn btn-sm btn-outline-secondary" data-copy="claude-code-cmd">Kopyala</button>
         </div>
         <p class="small text-muted">Token'in suresi dolunca <code>claude mcp remove vetclinic</code> ile silip yeni token ile tekrar ekleyin.</p>
@@ -169,7 +169,7 @@
         <h2 class="h6 mt-4">VS Code ve Claude Code (proje dosyasi: .mcp.json)</h2>
         <p class="mb-1">Proje klasorunun kokune <code>.mcp.json</code> adiyla kaydedin:</p>
         <div class="d-flex align-items-start gap-2 mb-1">
-            <pre id="mcp-json" class="bg-light border rounded p-2 mb-0 flex-grow-1 text-wrap text-break">{
+            <pre id="mcp-json" class="kod-blogu mb-0 flex-grow-1 text-wrap text-break">{
   "mcpServers": {
     "vetclinic": {
       "type": "http",
@@ -197,7 +197,7 @@
             <li>macOS: <code>~/Library/Application Support/Claude/claude_desktop_config.json</code></li>
         </ul>
         <div class="d-flex align-items-start gap-2 mb-1">
-            <pre id="claude-desktop-json" class="bg-light border rounded p-2 mb-0 flex-grow-1 text-wrap text-break">{
+            <pre id="claude-desktop-json" class="kod-blogu mb-0 flex-grow-1 text-wrap text-break">{
   "mcpServers": {
     "vetclinic": {
       "command": "npx",

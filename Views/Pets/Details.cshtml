@@ -86,11 +86,11 @@
                     @v.NextDueDate?.ToString("dd.MM.yyyy")
                     @if (v.NextDueDate < today)
                     {
-                        <span class="badge bg-danger ms-1">Gecikmis</span>
+                        <span class="rozet rozet-red ms-1">Gecikmis</span>
                     }
                     else if (v.NextDueDate <= soonLimit)
                     {
-                        <span class="badge bg-warning text-dark ms-1">Yaklasan</span>
+                        <span class="rozet rozet-bekliyor ms-1">Yaklasan</span>
                     }
                 </td>
                 @if (canManageVaccinations)

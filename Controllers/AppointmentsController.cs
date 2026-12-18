@@ -251,12 +251,20 @@ public class AppointmentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // GET: /Appointments/Create
+    // GET: /Appointments/Create?treatmentId=1&vetId=2&date=2026-12-21
+    // parametreler istege bagli: ana sayfadaki "Hemen randevu al" formundan gelen secimler formu doldurur.
+    // giris yapilmamissa [Authorize] Login sayfasina bu adresle (ReturnUrl) yonlendirir, giristen sonra buraya donulur
+    // secimler burada kontrol edilmez; kurallar form gonderilince serviste (CreateAsync) kontrol edilir
     [HttpGet]
     [Authorize(Roles = "Admin,Member")]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(int? treatmentId, int? vetId, DateOnly? date)
     {
-        var model = new AppointmentFormViewModel();
+        var model = new AppointmentFormViewModel
+        {
+            TreatmentId = treatmentId,
+            VetId = vetId,
+            Date = date
+        };
         await FillFormAsync(model, includePets: true);
         return View(model);
     }

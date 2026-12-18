@@ -24,6 +24,7 @@ builder.Services.AddScoped<IClinicService, ClinicService>();
 builder.Services.AddScoped<IPetService, PetService>();
 builder.Services.AddScoped<IVaccinationService, VaccinationService>();
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+builder.Services.AddScoped<IVetPhotoService, VetPhotoService>(); // veteriner fotograflari (wwwroot/images/vets)
 
 // model baglama hazir mesajlari ingilizce gelir ("The field X must be a number." gibi), turkce yapildi
 builder.Services.Configure<MvcOptions>(options =>
@@ -124,6 +125,10 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     SupportedCultures = trCulture,
     SupportedUICultures = trCulture
 });
+
+// MapStaticAssets (asagida) sadece derleme aninda var olan dosyalari sunar.
+// uygulama calisirken yuklenen veteriner fotograflari (wwwroot/images/vets) icin UseStaticFiles gerekir
+app.UseStaticFiles();
 
 app.UseRouting();
 

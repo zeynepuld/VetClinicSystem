@@ -20,6 +20,7 @@
 <table class="table table-striped align-middle">
     <thead>
         <tr>
+            <th>Fotograf</th>
             <th>Ad Soyad</th>
             <th>Unvan</th>
             <th>E-posta</th>
@@ -32,6 +33,7 @@
         @foreach (var v in Model)
         {
             <tr>
+                <td><partial name="_VetFoto" model="v" /></td>
                 <td>@v.FullName</td>
                 <td>@v.Title</td>
                 <td>@v.User?.Email</td>

@@ -1,13 +1,14 @@
 @model AppointmentState
-@* randevu durumunu Display adiyla ve renkli rozetle gosterir *@
+@* randevu durumunu Display adiyla ve pastel renkli rozetle gosterir (renkler site.css "Rozetler" bolumunde)
+   pastel zemin + koyu yazi, acik ve koyu temada ayni sekilde okunur *@
 @{
-    var badgeClass = Model switch
+    var rozetClass = Model switch
     {
-        AppointmentState.Pending => "bg-warning text-dark",
-        AppointmentState.Approved => "bg-success",
-        AppointmentState.Rejected => "bg-danger",
-        AppointmentState.Completed => "bg-primary",
-        _ => "bg-secondary" // Cancelled
+        AppointmentState.Pending => "rozet-bekliyor",   // seftali
+        AppointmentState.Approved => "rozet-onay",      // mint
+        AppointmentState.Rejected => "rozet-red",       // pembe
+        AppointmentState.Completed => "rozet-tamam",    // lila
+        _ => "rozet-iptal"                              // Cancelled: gri-lila
     };
 }
-<span class="badge @badgeClass">@Html.DisplayFor(m => m)</span>
+<span class="rozet @rozetClass">@Html.DisplayFor(m => m)</span>

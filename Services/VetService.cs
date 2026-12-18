@@ -1,4 +1,4 @@
-// IVetService'in uygulamasi. AppDbContext ve UserManager DI ile gelir
+// IVetService'in uygulamasi. AppDbContext, UserManager ve IVetPhotoService DI ile gelir
 // not: UserManager da ayni istekte ayni AppDbContext'i kullanir, bu yuzden
 // asagidaki transaction'lar hem Identity tablolarini hem Vets tablosunu kapsar
 using Microsoft.AspNetCore.Identity;
@@ -12,11 +12,13 @@ public class VetService : IVetService
 {
     private readonly AppDbContext _context;
     private readonly UserManager<AppUser> _userManager;
+    private readonly IVetPhotoService _photoService;
 
-    public VetService(AppDbContext context, UserManager<AppUser> userManager)
+    public VetService(AppDbContext context, UserManager<AppUser> userManager, IVetPhotoService photoService)
     {
         _context = context;
         _userManager = userManager;
+        _photoService = photoService;
     }
 
     public async Task<List<Vet>> GetAllAsync()
@@ -47,7 +49,8 @@ public class VetService : IVetService
             .ToListAsync();
     }
 
-    public async Task<IdentityResult> CreateAsync(string fullName, string? title, string email, string password)
+    public async Task<IdentityResult> CreateAsync(string fullName, string? title, string? bio, IFormFile? photo,
+        string email, string password)
     {
         // commit edilmezse (erken return) using bitince otomatik geri alinir
         await using var transaction = await _context.Database.BeginTransactionAsync();
@@ -72,20 +75,39 @@ public class VetService : IVetService
             return result;
         }
 
-        // FullName iki tabloya da ayni deger olarak yazilir
-        _context.Vets.Add(new Vet
+        // fotograf secildiyse diske kaydedilir (hesap basariyla acildiktan sonra)
+        string? photoPath = null;
+        if (photo != null)
         {
-            FullName = fullName,
-            Title = title,
-            UserId = user.Id
-        });
-        await _context.SaveChangesAsync();
+            photoPath = await _photoService.SaveAsync(photo);
+        }
 
-        await transaction.CommitAsync();
+        try
+        {
+            // FullName iki tabloya da ayni deger olarak yazilir
+            _context.Vets.Add(new Vet
+            {
+                FullName = fullName,
+                Title = title,
+                Bio = bio,
+                PhotoPath = photoPath,
+                UserId = user.Id
+            });
+            await _context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            // veritabanina yazilamadiysa diskte sahipsiz dosya kalmasin
+            _photoService.Delete(photoPath);
+            throw;
+        }
         return IdentityResult.Success;
     }
 
-    public async Task<bool> UpdateAsync(int id, string fullName, string? title, List<int> professionIds, List<int> treatmentIds)
+    public async Task<bool> UpdateAsync(int id, string fullName, string? title, string? bio, IFormFile? photo,
+        bool removePhoto, List<int> professionIds, List<int> treatmentIds)
     {
         var vet = await GetByIdAsync(id);
         if (vet == null)
@@ -95,6 +117,7 @@ public class VetService : IVetService
 
         vet.FullName = fullName;
         vet.Title = title;
+        vet.Bio = bio;
 
         // ad degisirse hesaptaki ad da degissin (ayni SaveChanges ile kaydedilir)
         if (vet.User != null)
@@ -123,7 +146,35 @@ public class VetService : IVetService
             vet.Treatments.Add(treatment);
         }
 
-        await _context.SaveChangesAsync();
+        // fotograf: yeni dosya secildiyse o gecer, secilmedi ama "kaldir" isaretlendiyse fotograf kalkar
+        var oldPhotoPath = vet.PhotoPath;
+        string? newPhotoPath = null;
+        if (photo != null)
+        {
+            newPhotoPath = await _photoService.SaveAsync(photo);
+            vet.PhotoPath = newPhotoPath;
+        }
+        else if (removePhoto)
+        {
+            vet.PhotoPath = null;
+        }
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch
+        {
+            // kayit basarisizsa yeni yuklenen dosya silinir, eskisi yerinde kalir
+            _photoService.Delete(newPhotoPath);
+            throw;
+        }
+
+        // kayit basarili: fotograf degistiyse veya kaldirildiysa eski dosya diskten silinir
+        if (vet.PhotoPath != oldPhotoPath)
+        {
+            _photoService.Delete(oldPhotoPath);
+        }
         return true;
     }
 
@@ -170,6 +221,7 @@ public class VetService : IVetService
 
         // 1) Vet kaydi silinir. musaitlik saatleri ve ara tablo kayitlari veritabaninda otomatik silinir (Cascade)
         var userId = vet.UserId;
+        var photoPath = vet.PhotoPath;
         _context.Vets.Remove(vet);
         await _context.SaveChangesAsync();
 
@@ -188,6 +240,9 @@ public class VetService : IVetService
         }
 
         await transaction.CommitAsync();
+
+        // 3) veritabanindan silindikten sonra fotograf dosyasi da silinir
+        _photoService.Delete(photoPath);
         return true;
     }
 }

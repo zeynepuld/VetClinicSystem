@@ -1,31 +1,1033 @@
+/* =====================================================================
+   Veteriner Klinigi - tema
+   Renkler CSS degiskenlerinde (--vk-...). Bootstrap 5.3 temasi <html>
+   uzerindeki data-bs-theme="light" / "dark" ile degisir; asagida her tema
+   icin kendi renklerimizi ve Bootstrap'in kendi degiskenlerini veriyoruz.
+   ===================================================================== */
+
+/* ---------- 1. Acik tema (final.png renkleri) ---------- */
+:root,
+[data-bs-theme=light] {
+    --vk-mor: #4a3a7e;           /* basliklar, logo "Veteriner" yazisi */
+    --vk-pembe: #f08ab8;         /* "Uye Ol" dugmesi, logo "Klinigi" yazisi */
+    --vk-pembe-koyu: #e2709f;    /* pembe dugmenin uzerine gelince */
+    --vk-pembe-yazi: #c0538a;    /* pembe renkli yazilar ve baglantilar */
+    --vk-lila: #e4dafa;          /* secili menu ogesi */
+    --vk-lila-cizgi: #d6c8f3;    /* cerceveli dugmenin cizgisi */
+    --vk-zemin: #fdf4f9;         /* sayfa zemini (cok acik pembe) */
+    --vk-yuzey: #ffffff;         /* menu, kart zemini */
+    --vk-yuzey-pembe: #fdeff6;   /* menu grubunun zemini */
+    --vk-cizgi: #f3dbe8;         /* ince cizgiler */
+    --vk-metin: #4a3a7e;         /* ana yazi rengi */
+    --vk-metin-soluk: #7c6c9c;   /* aciklama yazilari */
+    --vk-altbilgi: #463a79;      /* alt bilgi zemini */
+    --vk-altbilgi-metin: #efe9ff;
+    --vk-odak: rgba(167, 139, 230, .45); /* klavye odagi halkasi */
+    --vk-kart-pembe: #f8d6e6;    /* iletisim bilgileri karti */
+    --vk-golge: 0 .75rem 2rem rgba(110, 70, 140, .10); /* kart golgesi */
+    --vk-mor-dolgu: #6a55b0;     /* dolu mor dugme (btn-primary) */
+    --vk-mor-dolgu-koyu: #57449a;
+    --vk-dolgu-yazi: #ffffff;    /* dolu dugmelerin yazisi */
+    --vk-kirmizi: #c93a66;       /* silme dugmesi, hata yazilari */
+    --vk-kirmizi-koyu: #a92d54;
+    --vk-girdi-cizgi: #e6d3e2;   /* form kutularinin cizgisi */
+
+    /* Bootstrap tema renkleri: text-danger, text-success, form-check vb. bunlari kullanir */
+    --bs-primary: #6a55b0;
+    --bs-primary-rgb: 106, 85, 176;
+    --bs-success: #2f8a64;
+    --bs-success-rgb: 47, 138, 100;
+    --bs-danger: #c93a66;
+    --bs-danger-rgb: 201, 58, 102;
+    --bs-secondary-bg: var(--vk-yuzey-pembe);  /* pasif form kutusu zemini */
+    --bs-tertiary-bg: var(--vk-yuzey-pembe);
+    --bs-code-color: var(--vk-pembe-yazi);
+    --bs-form-invalid-color: var(--vk-kirmizi);
+    --bs-form-invalid-border-color: var(--vk-kirmizi);
+
+    /* uyari kutulari (alert-success, alert-danger...) ve "subtle" renkler: pastel zemin, koyu yazi */
+    --bs-success-bg-subtle: #e3f4ec;   --bs-success-text-emphasis: #1f6b4a;  --bs-success-border-subtle: #bfe3d1;
+    --bs-danger-bg-subtle: #fde4ec;    --bs-danger-text-emphasis: #a3245e;   --bs-danger-border-subtle: #f6bfd2;
+    --bs-warning-bg-subtle: #fff0de;   --bs-warning-text-emphasis: #8a4b14;  --bs-warning-border-subtle: #f8d6ad;
+    --bs-info-bg-subtle: #efe9fc;      --bs-info-text-emphasis: #4a3a7e;     --bs-info-border-subtle: #d6c8f3;
+    --bs-primary-bg-subtle: #efe9fc;   --bs-primary-text-emphasis: #4a3a7e; --bs-primary-border-subtle: #d6c8f3;
+    --bs-secondary-bg-subtle: #f5eff7; --bs-secondary-text-emphasis: #5f5670; --bs-secondary-border-subtle: #e4d9ea;
+
+    /* Bootstrap'in kendi degiskenleri: govde, yazi, cizgi ve baglanti renkleri bizim renklerimizden gelsin */
+    --bs-body-bg: var(--vk-zemin);
+    --bs-body-color: var(--vk-metin);
+    --bs-emphasis-color: #2e2352;
+    --bs-heading-color: var(--vk-mor);
+    --bs-secondary-color: var(--vk-metin-soluk);
+    --bs-border-color: var(--vk-cizgi);
+    --bs-link-color: var(--vk-pembe-yazi);
+    --bs-link-color-rgb: 192, 83, 138;
+    --bs-link-hover-color: #93356a;
+    --bs-link-hover-color-rgb: 147, 53, 106;
+}
+
+/* ---------- 2. Koyu tema: koyu murdum zemin, ayni pembe/lila vurgular ---------- */
+[data-bs-theme=dark] {
+    --vk-mor: #d8cbff;           /* koyu zeminde mor yazi okunmaz: acik lila */
+    --vk-pembe: #f08ab8;
+    --vk-pembe-koyu: #f6a5c9;
+    --vk-pembe-yazi: #f5a3c8;
+    --vk-lila: #4b3872;
+    --vk-lila-cizgi: #5d4886;
+    --vk-zemin: #1c1127;         /* koyu murdum */
+    --vk-yuzey: #271935;
+    --vk-yuzey-pembe: #2e1e3f;
+    --vk-cizgi: #432f58;
+    --vk-metin: #eee6fa;
+    --vk-metin-soluk: #b6a5cc;
+    --vk-altbilgi: #130a1c;
+    --vk-altbilgi-metin: #e6dcf7;
+    --vk-odak: rgba(216, 203, 255, .35);
+    --vk-kart-pembe: #3a2344;
+    --vk-golge: 0 .75rem 2rem rgba(0, 0, 0, .35);
+    --vk-mor-dolgu: #b9a4f5;     /* koyu zeminde acik lila dugme, yazisi koyu */
+    --vk-mor-dolgu-koyu: #cbbaf8;
+    --vk-dolgu-yazi: #1c1127;
+    --vk-kirmizi: #ff8fb0;
+    --vk-kirmizi-koyu: #ffadc6;
+    --vk-girdi-cizgi: #4d3864;
+
+    --bs-primary: #b9a4f5;
+    --bs-primary-rgb: 185, 164, 245;
+    --bs-success: #7fd4ae;
+    --bs-success-rgb: 127, 212, 174;
+    --bs-danger: #ff8fb0;
+    --bs-danger-rgb: 255, 143, 176;
+    --bs-secondary-bg: var(--vk-yuzey-pembe);
+    --bs-tertiary-bg: var(--vk-yuzey-pembe);
+    --bs-code-color: var(--vk-pembe-yazi);
+    --bs-form-invalid-color: var(--vk-kirmizi);
+    --bs-form-invalid-border-color: var(--vk-kirmizi);
+
+    --bs-success-bg-subtle: #17352b;   --bs-success-text-emphasis: #9fe0c3;  --bs-success-border-subtle: #2a5a48;
+    --bs-danger-bg-subtle: #3d1a2b;    --bs-danger-text-emphasis: #ffb3cb;   --bs-danger-border-subtle: #6b2b48;
+    --bs-warning-bg-subtle: #3a2a17;   --bs-warning-text-emphasis: #f7cf9c;  --bs-warning-border-subtle: #6b4d27;
+    --bs-info-bg-subtle: #2e2447;      --bs-info-text-emphasis: #d8cbff;     --bs-info-border-subtle: #4b3872;
+    --bs-primary-bg-subtle: #2e2447;   --bs-primary-text-emphasis: #d8cbff;  --bs-primary-border-subtle: #4b3872;
+    --bs-secondary-bg-subtle: #2a2133; --bs-secondary-text-emphasis: #cfc3dd; --bs-secondary-border-subtle: #45384f;
+
+    --bs-body-bg: var(--vk-zemin);
+    --bs-body-color: var(--vk-metin);
+    --bs-emphasis-color: #ffffff;
+    --bs-heading-color: var(--vk-mor);
+    --bs-secondary-color: var(--vk-metin-soluk);
+    --bs-border-color: var(--vk-cizgi);
+    --bs-link-color: var(--vk-pembe-yazi);
+    --bs-link-color-rgb: 245, 163, 200;
+    --bs-link-hover-color: #fbc8de;
+    --bs-link-hover-color-rgb: 251, 200, 222;
+}
+
+/* ---------- 3. Genel ---------- */
 html {
-  font-size: 14px;
+    font-size: 14px;
 }
 
 @media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
+    html {
+        font-size: 16px;
+    }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+/* ana sayfa bolumlerine (#hizmetler...) yumusak kaydirma; hareket azaltma secilmisse kapali */
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
 }
 
-html {
-  position: relative;
-  min-height: 100%;
+/* sabit ust menu, kaydirilan bolumun basligini ortmesin */
+:root {
+    --vk-menu-yukseklik: 88px;
+}
+
+[id] {
+    scroll-margin-top: var(--vk-menu-yukseklik);
 }
 
 body {
-  margin-bottom: 60px;
+    font-family: "Poppins", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+/* klavye odagi: mavi yerine lila halka */
+.btn:focus-visible, .form-control:focus, .form-select:focus, .form-check-input:focus, .nav-link:focus-visible {
+    box-shadow: 0 0 0 .25rem var(--vk-odak);
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+    color: var(--bs-secondary-color);
+    text-align: end;
 }
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+    text-align: start;
+}
+
+/* ---------- 4. Dugmeler ---------- */
+/* Bootstrap dugmeleri --bs-btn-... degiskenleriyle boyanir; biz sadece degiskenleri veriyoruz */
+.btn-vk-pembe {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--vk-pembe);
+    --bs-btn-border-color: var(--vk-pembe);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--vk-pembe-koyu);
+    --bs-btn-hover-border-color: var(--vk-pembe-koyu);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--vk-pembe-koyu);
+    --bs-btn-active-border-color: var(--vk-pembe-koyu);
+    font-weight: 500;
+}
+
+.btn-vk-cerceve {
+    --bs-btn-color: var(--vk-mor);
+    --bs-btn-bg: var(--vk-yuzey);
+    --bs-btn-border-color: var(--vk-lila-cizgi);
+    --bs-btn-hover-color: var(--vk-mor);
+    --bs-btn-hover-bg: var(--vk-lila);
+    --bs-btn-hover-border-color: var(--vk-lila-cizgi);
+    --bs-btn-active-color: var(--vk-mor);
+    --bs-btn-active-bg: var(--vk-lila);
+    --bs-btn-active-border-color: var(--vk-lila-cizgi);
+    font-weight: 500;
+}
+
+.ust-menu .btn {
+    border-radius: .75rem;
+    padding: .55rem 1.4rem;
+}
+
+/* ---------- 5. Logo (ust menu ve alt bilgi) ---------- */
+/* ikon ve yazi arasinda bosluk (gap) var; "Veteriner" ve "Klinigi" tek span icinde, aralarinda bosluk yok */
+.marka {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    font-size: 1.45rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.marka .pati-ikon {
+    color: var(--vk-pembe);
+    font-size: 1.6rem;
+}
+
+.marka-mor {
+    color: var(--vk-mor);
+}
+
+.marka-pembe {
+    color: var(--vk-pembe);
+}
+
+/* ---------- 6. Ust menu ---------- */
+.ust-menu {
+    background-color: var(--vk-yuzey);
+    border-bottom: 1px solid var(--vk-cizgi);
+}
+
+.ust-menu .navbar {
+    padding-top: .9rem;
+    padding-bottom: .9rem;
+    /* Bootstrap navbar baglanti renkleri */
+    --bs-navbar-color: var(--vk-metin);
+    --bs-navbar-hover-color: var(--vk-mor);
+    --bs-navbar-active-color: var(--vk-mor);
+}
+
+.ust-menu .navbar-toggler {
+    border-color: var(--vk-lila-cizgi);
+    color: var(--vk-mor);
+    font-size: 1.5rem;
+    padding: .2rem .6rem;
+}
+
+/* orta grup: cerceveli, yuvarlak, acik pembe zeminli */
+.menu-grubu {
+    background-color: var(--vk-yuzey-pembe);
+    border: 1px solid var(--vk-cizgi);
+    border-radius: 999px;
+    padding: .35rem;
+    gap: .25rem;
+}
+
+.ust-menu .menu-grubu .nav-link {
+    border-radius: 999px;
+    padding: .5rem 1.25rem;
+}
+
+.ust-menu .menu-grubu .nav-link:hover {
+    background-color: var(--vk-lila);
+}
+
+.ust-menu .menu-grubu .nav-link.active {
+    background-color: var(--vk-lila);
+    font-weight: 500;
+}
+
+/* Yonetim acilir menusu */
+.menu-grubu .dropdown-menu {
+    --bs-dropdown-bg: var(--vk-yuzey);
+    --bs-dropdown-border-color: var(--vk-cizgi);
+    --bs-dropdown-link-color: var(--vk-metin);
+    --bs-dropdown-link-hover-bg: var(--vk-yuzey-pembe);
+    --bs-dropdown-link-hover-color: var(--vk-mor);
+    --bs-dropdown-link-active-bg: var(--vk-lila);
+    --bs-dropdown-link-active-color: var(--vk-mor);
+    border-radius: 1rem;
+    padding: .4rem;
+}
+
+.menu-grubu .dropdown-item {
+    border-radius: .6rem;
+}
+
+/* sag taraf: tema, dil, giris dugmeleri */
+.menu-sag {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .9rem;
+}
+
+.tema-secici {
+    display: inline-flex;
+    gap: .2rem;
+    padding: .25rem;
+    border: 1px solid var(--vk-cizgi);
+    border-radius: 999px;
+    background-color: var(--vk-yuzey);
+}
+
+.tema-btn {
+    width: 2.2rem;
+    height: 2.2rem;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--vk-metin-soluk);
+}
+
+.tema-btn:hover {
+    color: var(--vk-mor);
+}
+
+/* secili tema dugmesi: JavaScript'e gerek yok, <html data-bs-theme> degerine bakilir */
+[data-bs-theme=light] .tema-acik,
+[data-bs-theme=dark] .tema-koyu {
+    background-color: var(--vk-lila);
+    color: var(--vk-mor);
+}
+
+.dil-btn {
+    border: 0;
+    background: transparent;
+    color: var(--vk-mor);
+    font-weight: 500;
+    padding: .25rem;
+}
+
+.kullanici-adi {
+    color: var(--vk-metin);
+    max-width: 14rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* dar ekran (hamburger acikken): grup alt alta, sag taraf altta */
+@media (max-width: 991.98px) {
+    .menu-grubu {
+        border-radius: 1.25rem;
+        margin: 1rem 0;
+    }
+
+    .menu-sag {
+        padding-bottom: .5rem;
+    }
+}
+
+/* ---------- 7. Alt bilgi ---------- */
+.alt-bilgi {
+    background-color: var(--vk-altbilgi);
+    color: var(--vk-altbilgi-metin);
+    padding: 1.6rem 0;
+    font-size: .95rem;
+}
+
+.alt-bilgi .marka {
+    color: #fff;
+    font-size: 1.2rem;
+}
+
+.alt-bilgi .marka .pati-ikon {
+    font-size: 1.3rem;
+}
+
+/* ---------- 8. Veteriner fotografi / bas harfler (_VetFoto) ---------- */
+/* boyut ust elemandaki --foto-boyut degiskeninden gelir (varsayilan 3rem) */
+.vet-foto {
+    width: var(--foto-boyut, 3rem);
+    height: var(--foto-boyut, 3rem);
+    border-radius: 1rem;
+    object-fit: cover; /* fotograf kutuya sigar, kirpilir ama ezilmez */
+    flex-shrink: 0;
+}
+
+.vet-bas-harf {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--foto-boyut, 3rem) * .4);
+    font-weight: 600;
+    color: #4a3a7e; /* pastel zeminde her iki temada da koyu mor yazi */
+}
+
+/* final.png'deki dort pastel renk: lila, pembe, mint, seftali
+   (hekim bas harf kutulari, hizmet ikon kutulari). yazi/ikon rengi her iki temada koyu mor */
+.pastel-0 { background-color: #e4dafa; }
+.pastel-1 { background-color: #f9d3e5; }
+.pastel-2 { background-color: #d8f0e7; }
+.pastel-3 { background-color: #fde2cc; }
+
+/* =====================================================================
+   9. Ana sayfa (Views/Home/Index.cshtml) - final.png
+   ===================================================================== */
+
+/* her bolum ust-alt bosluklu bir serit */
+.bolum {
+    padding: 4.5rem 0;
+}
+
+/* kucuk, aralikli, pembe ust baslik: HAKKIMIZDA, RANDEVU...
+   metin view'da buyuk harfle yazilir. text-transform: uppercase kullanilmaz, cunku sayfa lang="tr"
+   oldugu icin tarayici "i" harfini noktali buyuk I'ya cevirir (Turkce karakter cikar) */
+.ust-baslik {
+    display: block;
+    margin-bottom: .6rem;
+    font-size: .78rem;
+    font-weight: 500;
+    letter-spacing: .2em;
+    color: var(--vk-pembe-yazi);
+}
+
+.bolum-baslik {
+    font-size: 2.2rem;
+    font-weight: 500;
+    margin-bottom: 1.5rem;
+}
+
+.aciklama {
+    color: var(--vk-metin-soluk);
+    font-size: 1.05rem;
+    line-height: 1.65;
+}
+
+/* ---------- Biz kimiz ---------- */
+.biz-kimiz-baslik {
+    font-size: 3rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+/* Sevgi / Guven / Uzmanlik etiketleri */
+.etiket {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem 1.1rem;
+    border: 1px solid var(--vk-cizgi);
+    border-radius: 999px;
+    background-color: var(--vk-yuzey);
+    color: var(--vk-metin);
+}
+
+.etiket .pati-ikon {
+    color: var(--vk-pembe);
+}
+
+.etiket:nth-child(2) .pati-ikon {
+    color: #a68be6; /* ortadaki etiketin patisi lila */
+}
+
+/* calisma saatleri karti */
+.saat-karti {
+    background-color: var(--vk-yuzey);
+    border-radius: 1.75rem;
+    padding: 1.75rem;
+    box-shadow: var(--vk-golge);
+}
+
+.saat-karti h2 {
+    font-size: 1.35rem;
+    font-weight: 500;
+    margin: 0;
+}
+
+.saat-satiri {
+    display: flex;
+    justify-content: space-between;
+    padding: .55rem .75rem;
+    border-radius: .7rem;
+}
+
+.saat-satiri.bugun {
+    background-color: var(--vk-lila);
+    color: var(--vk-mor);
+    font-weight: 500;
+}
+
+.saat-satiri.kapali {
+    color: var(--vk-pembe-yazi);
+}
+
+/* "Su an acik / kapali" rozeti */
+.durum-rozeti {
+    padding: .3rem .8rem;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 500;
+}
+
+.durum-rozeti.acik {
+    background-color: #d8f0e7;
+    color: #22714f;
+}
+
+.durum-rozeti.kapali {
+    background-color: #f9d3e5;
+    color: #a3366c;
+}
+
+/* ---------- Hemen randevu al ---------- */
+.bolum-randevu {
+    background-color: var(--vk-yuzey);
+    border-top: 1px solid var(--vk-cizgi);
+    border-bottom: 1px solid var(--vk-cizgi);
+    padding: 3rem 0;
+}
+
+.randevu-formu {
+    background-color: var(--vk-yuzey-pembe);
+    border-radius: 1.5rem;
+    padding: 1.25rem 1.5rem;
+}
+
+.randevu-formu .form-label {
+    font-size: .8rem;
+    color: var(--vk-metin-soluk);
+    margin-bottom: .35rem;
+}
+
+.randevu-formu .form-select,
+.randevu-formu .form-control {
+    border-radius: .8rem;
+    padding-top: .65rem;
+    padding-bottom: .65rem;
+}
+
+.randevu-formu .btn {
+    border-radius: .8rem;
+    padding: .65rem 1.5rem;
+}
+
+/* ---------- Hizmetlerimiz ---------- */
+.hizmet {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 100%;
+    padding: 1rem 1.25rem;
+    background-color: var(--vk-yuzey);
+    border-radius: 1.4rem;
+}
+
+.ikon-kutusu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.1rem;
+    height: 3.1rem;
+    flex-shrink: 0;
+    border-radius: .9rem;
+    color: #4a3a7e;
+    font-size: 1.3rem;
+}
+
+.hizmet-ad {
+    font-weight: 500;
+    font-size: 1.05rem;
+}
+
+.hizmet-sure {
+    color: var(--vk-metin-soluk);
+    font-size: .9rem;
+}
+
+.hizmet-ucret {
+    margin-left: auto; /* ucret satirin sagina yaslanir */
+    font-size: 1.15rem;
+    font-weight: 500;
+    color: var(--vk-pembe-yazi);
+    white-space: nowrap;
+}
+
+/* ---------- Ekip Uyelerimiz: yatay kaydirmali kartlar ---------- */
+.ekip-alani {
+    position: relative;
+}
+
+/* kartlarin dizildigi serit: yatay kayar, her kaydirmada bir kartin basina oturur (scroll-snap) */
+.ekip-serit {
+    display: flex;
+    gap: 1.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;          /* kaydirma cubugu gizli (Firefox) */
+    padding-bottom: .5rem;
+}
+
+.ekip-serit::-webkit-scrollbar {
+    display: none;                  /* kaydirma cubugu gizli (Chrome, Edge) */
+}
+
+/* genis ekranda 3, ortada 2, dar ekranda ~1 kart gorunur */
+.ekip-kart {
+    flex: 0 0 calc((100% - 3rem) / 3);
+    scroll-snap-align: start;
+}
+
+@media (max-width: 991.98px) {
+    .ekip-kart { flex-basis: calc((100% - 1.5rem) / 2); }
+}
+
+@media (max-width: 575.98px) {
+    .ekip-kart { flex-basis: 85%; }
+}
+
+/* buyuk fotograf alani; fotograf yoksa _VetFoto'nun bas harf kutusu alani doldurur */
+.ekip-foto {
+    position: relative;
+    aspect-ratio: 6 / 7;
+    border-radius: 1.75rem;
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+}
+
+.ekip-foto .vet-foto {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    font-size: 5.5rem;
+}
+
+/* bas harf kutusunun sag altindaki silik pati */
+.ekip-pati {
+    position: absolute;
+    right: -1rem;
+    bottom: -1rem;
+    font-size: 8rem;
+    line-height: 0;
+    color: rgba(255, 255, 255, .55);
+}
+
+.ekip-kart h3 {
+    font-size: 1.4rem;
+    font-weight: 500;
+    margin-bottom: .3rem;
+}
+
+.ekip-unvan {
+    color: var(--vk-pembe-yazi);
+    font-weight: 500;
+    margin-bottom: .5rem;
+}
+
+.ekip-bio {
+    color: var(--vk-metin-soluk);
+    font-size: .95rem;
+}
+
+/* sol / sag ok dugmeleri: fotograflarin ortasi hizasinda, kenarlara tasar */
+.ekip-ok {
+    position: absolute;
+    top: 33%;
+    z-index: 1;
+    width: 3.5rem;
+    height: 3.5rem;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--vk-mor);
+    color: var(--vk-zemin);
+    font-size: 1.3rem;
+    box-shadow: var(--vk-golge);
+}
+
+.ekip-ok:disabled {
+    opacity: .35;
+}
+
+.ekip-ok-sol { left: -1.75rem; }
+.ekip-ok-sag { right: -1.75rem; }
+
+@media (max-width: 575.98px) {
+    .ekip-ok-sol { left: -.5rem; }
+    .ekip-ok-sag { right: -.5rem; }
+}
+
+/* ---------- Iletisim ---------- */
+.iletisim-karti {
+    height: 100%;
+    padding: 2rem;
+    border-radius: 1.75rem;
+    background-color: var(--vk-kart-pembe);
+}
+
+.iletisim-karti h3 {
+    font-size: 1.35rem;
+    font-weight: 500;
+    margin-bottom: 1rem;
+}
+
+.iletisim-satiri {
+    display: flex;
+    gap: .6rem;
+    margin-bottom: .6rem;
+}
+
+.iletisim-satiri i {
+    color: var(--vk-pembe-yazi);
+}
+
+/* sosyal medya: yuvarlak ikon dugmeleri, altinda adi */
+.sosyal-liste {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.sosyal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .35rem;
+    font-size: .75rem;
+    color: var(--vk-metin);
+    text-decoration: none;
+}
+
+.sosyal i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.8rem;
+    height: 2.8rem;
+    border-radius: 50%;
+    background-color: var(--vk-yuzey);
+    color: var(--vk-pembe-yazi);
+    font-size: 1.15rem;
+    transition: transform .15s;
+}
+
+.sosyal:hover i {
+    transform: translateY(-2px);
+    background-color: var(--vk-pembe);
+    color: #fff;
+}
+
+.harita {
+    height: 100%;
+    min-height: 320px;
+    border: 1px solid var(--vk-cizgi);
+    border-radius: 1.75rem;
+    overflow: hidden;
+    background-color: var(--vk-yuzey);
+}
+
+.harita iframe {
+    width: 100%;
+    height: 100%;
+    min-height: 320px;
+    border: 0;
+    display: block;
+}
+
+/* =====================================================================
+   10. Ic sayfalar: Bootstrap bilesenlerinin temaya baglanmasi
+   View'lardaki siniflar (btn-success, table-striped, alert-danger...) degistirilmedi;
+   asagidaki kurallar ayni siniflari tema degiskenleriyle yeniden boyar. Boylece
+   butun sayfalar tek yerden, acik ve koyu temada uyumlu olur.
+   ===================================================================== */
+
+/* ---------- Dugmeler ---------- */
+.btn {
+    --bs-btn-border-radius: .75rem;
+    --bs-btn-font-weight: 500;
+    --bs-btn-focus-box-shadow: 0 0 0 .25rem var(--vk-odak);
+}
+
+.btn-sm {
+    --bs-btn-border-radius: .6rem;
+}
+
+/* Kaydet, Giris Yap, Randevu Al: ana eylem -> pembe */
+.btn-success {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--vk-pembe);
+    --bs-btn-border-color: var(--vk-pembe);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--vk-pembe-koyu);
+    --bs-btn-hover-border-color: var(--vk-pembe-koyu);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--vk-pembe-koyu);
+    --bs-btn-active-border-color: var(--vk-pembe-koyu);
+    --bs-btn-disabled-bg: var(--vk-pembe);
+    --bs-btn-disabled-border-color: var(--vk-pembe);
+}
+
+/* Yeni Islem, Yeni Veteriner, Onayla...: dolu mor */
+.btn-primary {
+    --bs-btn-color: var(--vk-dolgu-yazi);
+    --bs-btn-bg: var(--vk-mor-dolgu);
+    --bs-btn-border-color: var(--vk-mor-dolgu);
+    --bs-btn-hover-color: var(--vk-dolgu-yazi);
+    --bs-btn-hover-bg: var(--vk-mor-dolgu-koyu);
+    --bs-btn-hover-border-color: var(--vk-mor-dolgu-koyu);
+    --bs-btn-active-color: var(--vk-dolgu-yazi);
+    --bs-btn-active-bg: var(--vk-mor-dolgu-koyu);
+    --bs-btn-active-border-color: var(--vk-mor-dolgu-koyu);
+    --bs-btn-disabled-color: var(--vk-dolgu-yazi);
+    --bs-btn-disabled-bg: var(--vk-mor-dolgu);
+    --bs-btn-disabled-border-color: var(--vk-mor-dolgu);
+}
+
+/* Iptal, Geri: cerceveli acik dugme (ust menudeki "Giris" ile ayni) */
+.btn-secondary {
+    --bs-btn-color: var(--vk-mor);
+    --bs-btn-bg: var(--vk-yuzey);
+    --bs-btn-border-color: var(--vk-lila-cizgi);
+    --bs-btn-hover-color: var(--vk-mor);
+    --bs-btn-hover-bg: var(--vk-lila);
+    --bs-btn-hover-border-color: var(--vk-lila-cizgi);
+    --bs-btn-active-color: var(--vk-mor);
+    --bs-btn-active-bg: var(--vk-lila);
+    --bs-btn-active-border-color: var(--vk-lila-cizgi);
+}
+
+/* Sil: gul kirmizisi */
+.btn-danger {
+    --bs-btn-color: var(--vk-dolgu-yazi);
+    --bs-btn-bg: var(--vk-kirmizi);
+    --bs-btn-border-color: var(--vk-kirmizi);
+    --bs-btn-hover-color: var(--vk-dolgu-yazi);
+    --bs-btn-hover-bg: var(--vk-kirmizi-koyu);
+    --bs-btn-hover-border-color: var(--vk-kirmizi-koyu);
+    --bs-btn-active-color: var(--vk-dolgu-yazi);
+    --bs-btn-active-bg: var(--vk-kirmizi-koyu);
+    --bs-btn-active-border-color: var(--vk-kirmizi-koyu);
+}
+
+/* tablodaki kucuk dugmeler: Detay / Musaitlik (lila), Duzenle (sade), Sil / Reddet (kirmizi) */
+.btn-outline-primary {
+    --bs-btn-color: var(--vk-mor);
+    --bs-btn-border-color: var(--vk-lila-cizgi);
+    --bs-btn-hover-color: var(--vk-mor);
+    --bs-btn-hover-bg: var(--vk-lila);
+    --bs-btn-hover-border-color: var(--vk-lila-cizgi);
+    --bs-btn-active-color: var(--vk-mor);
+    --bs-btn-active-bg: var(--vk-lila);
+    --bs-btn-active-border-color: var(--vk-lila-cizgi);
+}
+
+.btn-outline-secondary {
+    --bs-btn-color: var(--vk-metin-soluk);
+    --bs-btn-border-color: var(--vk-girdi-cizgi);
+    --bs-btn-hover-color: var(--vk-metin);
+    --bs-btn-hover-bg: var(--vk-yuzey-pembe);
+    --bs-btn-hover-border-color: var(--vk-girdi-cizgi);
+    --bs-btn-active-color: var(--vk-metin);
+    --bs-btn-active-bg: var(--vk-yuzey-pembe);
+    --bs-btn-active-border-color: var(--vk-girdi-cizgi);
+}
+
+.btn-outline-danger {
+    --bs-btn-color: var(--vk-kirmizi);
+    --bs-btn-border-color: var(--bs-danger-border-subtle);
+    --bs-btn-hover-color: var(--bs-danger-text-emphasis);
+    --bs-btn-hover-bg: var(--bs-danger-bg-subtle);
+    --bs-btn-hover-border-color: var(--bs-danger-border-subtle);
+    --bs-btn-active-color: var(--bs-danger-text-emphasis);
+    --bs-btn-active-bg: var(--bs-danger-bg-subtle);
+    --bs-btn-active-border-color: var(--bs-danger-border-subtle);
+}
+
+/* ---------- Tablolar: beyaz, yuvarlak koseli kart gibi ---------- */
+.table {
+    --bs-table-bg: var(--vk-yuzey);
+    --bs-table-color: var(--vk-metin);
+    --bs-table-border-color: var(--vk-cizgi);
+    --bs-table-striped-bg: var(--vk-yuzey-pembe);
+    --bs-table-striped-color: var(--vk-metin);
+    --bs-table-hover-bg: var(--vk-lila);
+    --bs-table-hover-color: var(--vk-mor);
+    border-collapse: separate; /* yuvarlak kose icin gerekli */
+    border-spacing: 0;
+    border: 1px solid var(--vk-cizgi);
+    border-radius: 1.1rem;
+    overflow: hidden;
+}
+
+.table > thead th {
+    background-color: var(--vk-yuzey-pembe);
+    color: var(--vk-mor);
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+.table > :not(caption) > * > * {
+    padding: .7rem .9rem;
+}
+
+.table-sm > :not(caption) > * > * {
+    padding: .4rem .6rem;
+}
+
+/* son satirin alt cizgisi tablonun kendi cercevesiyle cakismasin */
+.table > tbody > tr:last-child > * {
+    border-bottom-width: 0;
+}
+
+/* ---------- Formlar ---------- */
+.form-control,
+.form-select {
+    background-color: var(--vk-yuzey);
+    border-color: var(--vk-girdi-cizgi);
+    border-radius: .75rem;
+    color: var(--vk-metin);
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: var(--vk-yuzey);
+    border-color: var(--vk-lila-cizgi);
+    color: var(--vk-metin);
+}
+
+.form-control::placeholder {
+    color: var(--vk-metin-soluk);
+    opacity: .7;
+}
+
+.form-label {
+    font-weight: 500;
+}
+
+/* coklu secim kutusunda (uzmanliklar, islemler) secili satir lila */
+select[multiple] option:checked {
+    background: var(--vk-lila) linear-gradient(var(--vk-lila), var(--vk-lila));
+    color: var(--vk-mor);
+}
+
+/* onay kutusu: isaretliyken mor (Bootstrap'te mavi sabit renk) */
+.form-check-input {
+    border-color: var(--vk-lila-cizgi);
+}
+
+.form-check-input:checked {
+    background-color: var(--vk-mor-dolgu);
+    border-color: var(--vk-mor-dolgu);
+}
+
+/* ASP.NET dogrulamasi hatali alana bu sinifi ekler: cizgi kirmizi olsun */
+.input-validation-error {
+    border-color: var(--vk-kirmizi) !important;
+}
+
+/* asp-validation-summary listesi: madde isaretsiz */
+.validation-summary-errors ul {
+    list-style: none;
+    padding-left: 0;
+    margin-bottom: 0;
+}
+
+/* ---------- Uyari kutulari ---------- */
+.alert {
+    --bs-alert-border-radius: 1rem;
+}
+
+/* ---------- Kartlar (randevu detayi, AI Asistan) ---------- */
+.card {
+    --bs-card-bg: var(--vk-yuzey);
+    --bs-card-border-color: var(--vk-cizgi);
+    --bs-card-border-radius: 1.25rem;
+    --bs-card-inner-border-radius: calc(1.25rem - 1px);
+    --bs-card-cap-bg: var(--vk-yuzey-pembe);
+    --bs-card-cap-color: var(--vk-mor);
+    box-shadow: var(--vk-golge);
+}
+
+.card-header {
+    font-weight: 500;
+}
+
+/* ---------- Rozetler: randevu durumu, Yaklasan / Gecikmis, Okuma / Veri yazar ---------- */
+/* pastel zemin + koyu yazi: iki temada da ayni ve okunur */
+.rozet {
+    display: inline-block;
+    padding: .3em .8em;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.rozet-bekliyor { background-color: #fde2cc; color: #84460f; }  /* seftali */
+.rozet-onay     { background-color: #d8f0e7; color: #1d6646; }  /* mint */
+.rozet-red      { background-color: #f9d3e5; color: #9c2359; }  /* pembe */
+.rozet-tamam    { background-color: #e4dafa; color: #4a3a7e; }  /* lila */
+.rozet-iptal    { background-color: #e9e4ef; color: #5f5670; }  /* gri-lila */
+
+/* ---------- Kod bloklari (AI Asistan sayfasi) ---------- */
+.kod-blogu {
+    padding: .6rem .8rem;
+    border: 1px solid var(--vk-cizgi);
+    border-radius: .75rem;
+    background-color: var(--vk-yuzey-pembe);
+    color: var(--vk-metin);
+}
+
+/* ---------- Giris / Uye Ol / Erisim engellendi karti ---------- */
+.giris-karti {
+    max-width: 440px;
+    margin: 1.5rem auto;
+    padding: 2.5rem 2.25rem;
+    background-color: var(--vk-yuzey);
+    border: 1px solid var(--vk-cizgi);
+    border-radius: 1.75rem;
+    box-shadow: var(--vk-golge);
+}
+
+/* kartin ustundeki yuvarlak pati */
+.giris-pati {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background-color: #f9d3e5;
+    color: #c0538a;
+    font-size: 1.6rem;
+}
+
+@media (max-width: 575.98px) {
+    .giris-karti {
+        padding: 2rem 1.25rem;
+    }
 }

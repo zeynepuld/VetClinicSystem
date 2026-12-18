@@ -22,6 +22,18 @@ public class ClinicService : IClinicService
             .FirstOrDefaultAsync();
     }
 
+    public bool IsOpenAt(Clinic clinic, DateTime time)
+    {
+        var day = clinic.WorkingHours.FirstOrDefault(w => w.DayOfWeek == time.DayOfWeek);
+        if (day == null || day.IsClosed)
+        {
+            return false;
+        }
+
+        var now = TimeOnly.FromDateTime(time);
+        return now >= day.OpenTime && now < day.CloseTime;
+    }
+
     public async Task<bool> UpdateAsync(string name, string? address, string? phone, List<WorkingHour> workingHours)
     {
         var clinic = await GetAsync();

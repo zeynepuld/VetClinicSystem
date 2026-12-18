@@ -1,109 +1,160 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="tr" data-bs-theme="light">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - VetClinicSystem</title>
+    <title>@ViewData["Title"] - Veteriner Klinigi</title>
+
+    @* tema secimi: sayfa cizilmeden ONCE calisir, boylece koyu temada acilista beyaz yanip sonme olmaz.
+       secim localStorage'da "tema" anahtariyla saklanir; kayit yoksa acik tema *@
+    <script>
+        (function () {
+            var tema = localStorage.getItem("tema");
+            if (tema !== "dark") tema = "light";
+            document.documentElement.setAttribute("data-bs-theme", tema);
+        })();
+    </script>
+
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    @* ikonlar (gunes, ay, dunya, sosyal medya logolari...) *@
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/VetClinicSystem.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">VetClinicSystem</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
+@{
+    // aktif menu ogesini bulmak icin o anki controller ve action
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Aktif(string c) => controller == c ? "active" : "";
+    var anaSayfadaMi = controller == "Home" && action == "Index";
+    var girisYapti = User.Identity?.IsAuthenticated == true;
+}
+<body class="d-flex flex-column min-vh-100">
+    @* ust menu: sticky-top ile sayfa kaydirilinca ustte sabit kalir *@
+    <header class="ust-menu sticky-top">
+        <nav class="navbar navbar-expand-lg">
+            <div class="container">
+                @* sol: logo, tiklaninca ana sayfa *@
+                <a class="navbar-brand marka" asp-controller="Home" asp-action="Index">
+                    <partial name="_PatiIkon" />
+                    <span><span class="marka-mor">Veteriner</span><span class="marka-pembe">Klinigi</span></span>
+                </a>
+
+                @* dar ekranda hamburger dugmesi *@
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#anaMenu"
+                        aria-controls="anaMenu" aria-expanded="false" aria-label="Menuyu ac/kapat">
+                    <i class="bi bi-list"></i>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                        @* evcil hayvanlar: Member kendi hayvanlarini, Veterinarian tum hayvanlari gorur (Admin icin Yonetim menusunde) *@
+
+                <div class="collapse navbar-collapse" id="anaMenu">
+                    @* orta: cerceveli yuvarlak grup. giris yoksa ana sayfa bolumleri, giris varsa rol menusu *@
+                    <ul class="navbar-nav menu-grubu mx-lg-auto">
+                        @if (!girisYapti)
+                        {
+                            @* asp-fragment "/#hizmetler" gibi adres uretir: ana sayfadaysak ayni sayfada kayar,
+                               baska sayfadaysak ana sayfaya gidip o bolume iner *@
+                            <li class="nav-item"><a class="nav-link @(anaSayfadaMi ? "active" : "")" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="hizmetler">Hizmetler</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="ekibimiz">Ekibimiz</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="iletisim">Iletisim</a></li>
+                        }
+
+                        @* Member kendi hayvanlarini, Veterinarian tum hayvanlari gorur *@
                         @if (User.IsInRole("Member"))
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Pets" asp-action="Index">Hayvanlarim</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Appointments" asp-action="Index">Randevularim</a>
-                            </li>
+                            <li class="nav-item"><a class="nav-link @Aktif("Pets")" asp-controller="Pets" asp-action="Index">Hayvanlarim</a></li>
+                            <li class="nav-item"><a class="nav-link @Aktif("Appointments")" asp-controller="Appointments" asp-action="Index">Randevularim</a></li>
                         }
                         @if (User.IsInRole("Veterinarian"))
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Pets" asp-action="Index">Hayvanlar</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Appointments" asp-action="Index">Randevularim</a>
-                            </li>
+                            <li class="nav-item"><a class="nav-link @Aktif("Pets")" asp-controller="Pets" asp-action="Index">Hayvanlar</a></li>
+                            <li class="nav-item"><a class="nav-link @Aktif("Appointments")" asp-controller="Appointments" asp-action="Index">Randevularim</a></li>
                         }
-                        @* Yonetim menusu: sadece Admin rolundeki kullanici gorur *@
+
+                        @* Yonetim acilir menusu: sadece Admin *@
                         @if (User.IsInRole("Admin"))
                         {
+                            var yonetimAktif = controller is "Treatments" or "Vets" or "Clinic" or "Pets" or "Appointments" or "Vaccinations";
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Yonetim</a>
+                                <a class="nav-link dropdown-toggle @(yonetimAktif ? "active" : "")" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Yonetim</a>
                                 <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="Treatments" asp-action="Index">Islemler</a></li>
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="Vets" asp-action="Index">Veterinerler</a></li>
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="Clinic" asp-action="Edit">Klinik Ayarlari</a></li>
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="Pets" asp-action="Index">Hayvanlar</a></li>
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="Appointments" asp-action="Index">Randevular</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Treatments" asp-action="Index">Islemler</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Vets" asp-action="Index">Veterinerler</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Clinic" asp-action="Edit">Klinik Ayarlari</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Pets" asp-action="Index">Hayvanlar</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Appointments" asp-action="Index">Randevular</a></li>
                                 </ul>
                             </li>
                         }
-                        @* AI Asistan: giris yapmis butun roller (MCP token'i ve asistan baglama adimlari) *@
-                        @if (User.Identity?.IsAuthenticated == true)
+
+                        @* AI Asistan: giris yapmis butun roller *@
+                        @if (girisYapti)
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Assistant" asp-action="Index">AI Asistan</a>
-                            </li>
+                            <li class="nav-item"><a class="nav-link @Aktif("Assistant")" asp-controller="Assistant" asp-action="Index">AI Asistan</a></li>
                         }
                     </ul>
-                    <ul class="navbar-nav">
-                        @if (User.Identity?.IsAuthenticated == true)
+
+                    @* sag: tema, dil, giris/cikis *@
+                    <div class="menu-sag">
+                        @* tema dugmeleri: hangisinin secili oldugunu CSS, <html> uzerindeki data-bs-theme'e bakarak gosterir *@
+                        <div class="tema-secici" role="group" aria-label="Tema secimi">
+                            <button type="button" class="tema-btn tema-acik" data-tema="light" title="Acik tema" aria-label="Acik tema"><i class="bi bi-sun"></i></button>
+                            <button type="button" class="tema-btn tema-koyu" data-tema="dark" title="Koyu tema" aria-label="Koyu tema"><i class="bi bi-moon"></i></button>
+                        </div>
+
+                        @* dil dugmesi: simdilik sadece TR/EN yazisini degistirir *@
+                        <button type="button" class="dil-btn" id="dilBtn" title="Dil">
+                            <i class="bi bi-globe"></i> <span>TR</span>
+                        </button>
+
+                        @if (girisYapti)
                         {
-                            <li class="nav-item">
-                                <span class="nav-link text-dark">@User.Identity.Name</span>
-                            </li>
-                            <li class="nav-item">
-                                <form asp-controller="Account" asp-action="Logout" method="post">
-                                    <button type="submit" class="btn btn-link nav-link text-dark">Cikis</button>
-                                </form>
-                            </li>
+                            <span class="kullanici-adi" title="@User.Identity!.Name">
+                                <i class="bi bi-person-circle"></i> @User.Identity!.Name
+                            </span>
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                <button type="submit" class="btn btn-vk-cerceve">Cikis</button>
+                            </form>
                         }
                         else
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Giris</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Register">Uye Ol</a>
-                            </li>
+                            <a class="btn btn-vk-cerceve" asp-controller="Account" asp-action="Login">Giris</a>
+                            <a class="btn btn-vk-pembe" asp-controller="Account" asp-action="Register">Uye Ol</a>
                         }
-                    </ul>
+                    </div>
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+
+    @* sayfalar ortali bir kutu (container) icinde gosterilir. ana sayfa ise ViewData["TamGenislik"] = true
+       ile kenardan kenara seritler kullanir; kendi container'larini kendisi koyar *@
+    @if (ViewData["TamGenislik"] is true)
+    {
+        <main role="main" class="flex-grow-1">
             @RenderBody()
         </main>
-    </div>
+    }
+    else
+    {
+        <main role="main" class="flex-grow-1 py-4">
+            <div class="container">
+                @RenderBody()
+            </div>
+        </main>
+    }
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - VetClinicSystem - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    @* alt bilgi: koyu mor serit, solda logo, sagda telif satiri *@
+    <footer class="alt-bilgi">
+        <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+            <a class="marka" asp-controller="Home" asp-action="Index">
+                <partial name="_PatiIkon" />
+                <span>Veteriner<span class="marka-pembe">Klinigi</span></span>
+            </a>
+            <span>&copy; 2026 VeterinerKlinigi &mdash; Tum haklari saklidir.</span>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

@@ -18,6 +18,23 @@ public class VetEditViewModel
     [Display(Name = "Unvan")]
     public string? Title { get; set; }
 
+    [StringLength(300, ErrorMessage = "Kisa aciklama en fazla {1} karakter olabilir.")]
+    [Display(Name = "Kisa aciklama")]
+    public string? Bio { get; set; }
+
+    // yeni fotograf secilirse eskisinin yerine gecer (eski dosya silinir)
+    [ImageFile]
+    [Display(Name = "Fotograf")]
+    public IFormFile? Photo { get; set; }
+
+    // isaretlenirse mevcut fotograf kaldirilir, bas harfler gosterilir
+    [Display(Name = "Fotografi kaldir")]
+    public bool RemovePhoto { get; set; }
+
+    // sadece formda mevcut fotografi gostermek icin. kaydederken kullanilmaz (servis veritabanindakine bakar)
+    [ValidateNever]
+    public string? CurrentPhotoPath { get; set; }
+
     // sadece gosterim icin, bu formdan degistirilmez
     [Display(Name = "E-posta")]
     public string? Email { get; set; }
