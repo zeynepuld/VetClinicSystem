@@ -28,6 +28,8 @@
     string Aktif(string c) => controller == c ? "active" : "";
     var anaSayfadaMi = controller == "Home" && action == "Index";
     var girisYapti = User.Identity?.IsAuthenticated == true;
+    // sag alttaki yuvarlak AI Asistan dugmesi: giris yapmis herkes, AI Asistan sayfasinin kendisinde gizli
+    var asistanDugmesi = girisYapti && controller != "Assistant";
 }
 <body class="d-flex flex-column min-vh-100">
     @* ust menu: sticky-top ile sayfa kaydirilinca ustte sabit kalir *@
@@ -144,8 +146,15 @@
         </main>
     }
 
+    @if (asistanDugmesi)
+    {
+        <a class="yuzen-asistan" asp-controller="Assistant" asp-action="Index" title="AI Asistan" aria-label="AI Asistan">
+            <i class="bi bi-chat-dots"></i>
+        </a>
+    }
+
     @* alt bilgi: koyu mor serit, solda logo, sagda telif satiri *@
-    <footer class="alt-bilgi">
+    <footer class="alt-bilgi @(asistanDugmesi ? "dugme-payi" : "")">
         <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
             <a class="marka" asp-controller="Home" asp-action="Index">
                 <partial name="_PatiIkon" />

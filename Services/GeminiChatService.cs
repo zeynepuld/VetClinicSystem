@@ -217,6 +217,7 @@ public class GeminiChatService : IGeminiChatService
             "tarih, saat veya iptal edilecek randevu) ozetle ve kullanicidan onay iste; araci ancak kullanici " +
             "acikca evet dedikten sonra cagir. " +
             "Kisa ve net cevap ver. Turkce yaz ama Turkce karakter kullanma (s, c, g, i, o, u harflerini kullan). " +
+            "Duz metin yaz, Markdown kullanma (yildiz, # yok); liste gerekirse her maddeyi yeni satirda '- ' ile yaz. " +
             $"Bugunun tarihi: {today:yyyy-MM-dd} ({DayNames.Get(today.DayOfWeek)}).";
     }
 

@@ -11,4 +11,7 @@ public class AssistantViewModel
 
     // token'in gecerliligini yitirecegi zaman (sunucunun yerel saati)
     public DateTime? ExpiresAt { get; set; }
+
+    // Gemini:ApiKey ayarli mi? degilse sayfada sohbet yerine kisa bir bilgi kutusu gosterilir
+    public bool ChatConfigured { get; set; }
 }

@@ -1,5 +1,6 @@
 @model AssistantViewModel
-@* AI Asistan sayfasi: kullanicinin MCP token'i ve yapay zeka asistanini baglama adimlari (sohbet botu yok) *@
+@* AI Asistan sayfasi: ustte sohbet asistani (Gemini, araclari MCP ile kullanicinin yetkisiyle cagirir),
+   altta katlanmis gelistirici bolumu: MCP adresi, token ve kendi asistanini baglama adimlari *@
 @{
     ViewData["Title"] = "AI Asistan";
 
@@ -46,9 +47,66 @@
 }
 
 <h1 class="h3 mb-1">@ViewData["Title"]</h1>
-<p class="lead mb-4">Kendi yapay zeka asistaninizi klinik sistemine baglayin.</p>
+<p class="lead mb-4">Klinik asistanina sorun. Asistan sizin adiniza calisir ve sadece sizin gorebildiginiz verileri gorur.</p>
+
+@* sohbet karti. gecmis sadece tarayicida (asistan-sohbet.js) tutulur; sayfa yenilenince silinir *@
+<div class="card mb-4 sohbet-karti">
+    <div class="card-header d-flex align-items-center justify-content-between gap-2">
+        <span><i class="bi bi-chat-dots me-2"></i>Klinik asistani</span>
+        @if (Model.ChatConfigured)
+        {
+            <button type="button" id="yeni-sohbet" class="btn btn-sm btn-vk-cerceve">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Yeni sohbet
+            </button>
+        }
+    </div>
+    <div class="card-body">
+        @if (!Model.ChatConfigured)
+        {
+            @* Gemini:ApiKey yoksa sohbet kutusu yerine bilgi *@
+            <div class="alert alert-info mb-0">
+                AI asistan henuz yapilandirilmamis. Asagidaki gelistirici bolumunden kendi MCP istemcinizi baglayabilirsiniz.
+            </div>
+        }
+        else
+        {
+            @* mesajlar: role="log" ile ekran okuyucu yeni mesajlari okur *@
+            <div id="sohbet-mesajlar" class="sohbet-mesajlar" role="log" aria-live="polite">
+                @* bos sohbet: karsilama ve ornek sorular (ilk mesajda gizlenir) *@
+                <div id="sohbet-bos" class="sohbet-bos">
+                    <p class="mb-3">Merhaba! Hayvanlariniz, asilari, randevulariniz ve klinik hakkinda soru sorabilirsiniz.</p>
+                    <div class="d-flex flex-wrap justify-content-center gap-2">
+                        <button type="button" class="ornek-soru" data-soru="Hayvanlarimi listele">Hayvanlarimi listele</button>
+                        <button type="button" class="ornek-soru" data-soru="Pamuk'un bir sonraki asisi ne zaman?">Pamuk'un bir sonraki asisi ne zaman?</button>
+                        <button type="button" class="ornek-soru" data-soru="Yaklasan randevularim neler?">Yaklasan randevularim neler?</button>
+                    </div>
+                </div>
+            </div>
+
+            @* Enter gonderir (tek satirlik input + form submit). antiforgery token'i istek basligina konur *@
+            <form id="sohbet-form" class="sohbet-form" data-url="@Url.Action("Chat", "Assistant")">
+                @Html.AntiForgeryToken()
+                <input id="sohbet-girdi" type="text" class="form-control" maxlength="1000" autocomplete="off"
+                       placeholder="Bir soru yazin..." aria-label="Mesajiniz" />
+                <button id="sohbet-gonder" type="submit" class="btn btn-vk-pembe">
+                    <i class="bi bi-send me-1"></i>Gonder
+                </button>
+            </form>
+        }
+    </div>
+</div>
+
+@* gelistirici bolumu: varsayilan kapali. "Token olustur"dan sonra (token gosterilirken) acik gelir *@
+<button type="button" class="btn btn-vk-cerceve w-100 d-flex align-items-center justify-content-between gelistirici-dugme mb-3"
+        data-bs-toggle="collapse" data-bs-target="#gelistirici"
+        aria-expanded="@(Model.Token != null ? "true" : "false")" aria-controls="gelistirici">
+    <span><i class="bi bi-code-slash me-2"></i>Gelistirici: kendi MCP istemcinizi baglayin</span>
+    <i class="bi bi-chevron-down"></i>
+</button>
+
+<div id="gelistirici" class="collapse @(Model.Token != null ? "show" : "")">
 <p>
-    Asistan (MCP Inspector, Claude Desktop, VS Code veya Claude Code) sizin adiniza calisir ve sadece sizin
+    Kendi asistaniniz (MCP Inspector, Claude Desktop, VS Code veya Claude Code) da sizin adiniza calisir ve sadece sizin
     gorebildiginiz verileri gorur. Bunun icin asagidaki MCP adresini ve size ozel token'i asistana girmeniz yeterlidir.
 </p>
 
@@ -220,8 +278,13 @@
         </p>
     </div>
 </div>
+</div> @* gelistirici bolumu sonu *@
 
 @section Scripts {
+    @if (Model.ChatConfigured)
+    {
+        <script src="~/js/asistan-sohbet.js" asp-append-version="true"></script>
+    }
     <script>
         // Kopyala butonlari: data-copy degeri, kopyalanacak elemanin id'si (input/textarea ise degeri, digerlerinde metni)
         document.querySelectorAll('[data-copy]').forEach(function (button) {

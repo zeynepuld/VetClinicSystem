@@ -1,6 +1,6 @@
 // AI Asistan sayfasi: giris yapmis kullanici kendi MCP token'ini alir, yapay zeka asistanini baglama adimlarini
 // gorur ve sitedeki sohbet asistaniyla (Gemini) konusur. her rol kullanabilir
-//   GET  /Assistant        -> sayfa (MCP adresi, Token olustur butonu)
+//   GET  /Assistant        -> sayfa (sohbet, altta gelistirici bolumu: MCP adresi, Token olustur butonu)
 //   POST /Assistant/Token  -> giris yapan kullanici icin token uretir ve ayni sayfada gosterir
 //   POST /Assistant/Chat   -> sohbet: Gemini cevabi + kullanilan MCP araclari (JSON)
 // token, POST api/auth/token ile ayni bicimde ve ayni surede (1 saat) uretilir, /mcp'de gecerlidir.
@@ -178,6 +178,10 @@ public class AssistantController : Controller
 
     private AssistantViewModel CreateModel()
     {
-        return new AssistantViewModel { McpUrl = McpUrl() };
+        return new AssistantViewModel
+        {
+            McpUrl = McpUrl(),
+            ChatConfigured = _chatService.IsConfigured
+        };
     }
 }
