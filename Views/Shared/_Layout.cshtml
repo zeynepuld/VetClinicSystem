@@ -59,6 +59,13 @@
                                 </ul>
                             </li>
                         }
+                        @* AI Asistan: giris yapmis butun roller (MCP token'i ve asistan baglama adimlari) *@
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Assistant" asp-action="Index">AI Asistan</a>
+                            </li>
+                        }
                     </ul>
                     <ul class="navbar-nav">
                         @if (User.Identity?.IsAuthenticated == true)

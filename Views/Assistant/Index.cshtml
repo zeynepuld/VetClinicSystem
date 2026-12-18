@@ -1,22 +1,245 @@
 @model AssistantViewModel
-@* GECICI sayfa (Adim 1): sadece token uretimini denemek icin. Adim 2'de tam sayfa ile degistirilecek *@
+@* AI Asistan sayfasi: kullanicinin MCP token'i ve yapay zeka asistanini baglama adimlari (sohbet botu yok) *@
 @{
     ViewData["Title"] = "AI Asistan";
+
+    var isAdmin = User.IsInRole("Admin");
+    var isVet = User.IsInRole("Veterinarian");
+    var isMember = User.IsInRole("Member");
+
+    // ayar orneklerinde token yerine yazilacak metin: token olusturulduysa token'in kendisi, yoksa TOKEN
+    var tokenText = Model.Token ?? "TOKEN";
+    var isHttps = Model.McpUrl.StartsWith("https:", StringComparison.OrdinalIgnoreCase);
+
+    // MCP araclari (Controllers/VetClinicMcpTools.cs). kurallar serviste; bu tablo sadece bilgi icindir.
+    // aciklamalar kullanicinin rolune gore yazilir. yazan araclar (create/cancel) sadece Admin ve Member'a gosterilir
+    var petsText = isMember
+        ? "Kendi hayvanlarinizi listeler."
+        : "Klinikteki tum hayvanlari listeler.";
+    var appointmentsText = isAdmin
+        ? "Tum randevulari listeler. Durum ve tarih araligina gore suzulebilir."
+        : isVet
+            ? "Size atanan randevulari listeler. Durum ve tarih araligina gore suzulebilir."
+            : "Hayvanlarinizin randevularini listeler. Durum ve tarih araligina gore suzulebilir.";
+
+    var tools = new List<(string Name, string Description, bool Writes)>
+    {
+        ("whoami", "Giris yapan kullaniciyi ve rolunu gosterir.", false),
+        ("list_treatments", "Klinikteki islemleri sure ve ucretleriyle listeler.", false),
+        ("list_vets", "Veterinerleri ve yaptiklari islemleri listeler.", false),
+        ("list_my_pets", petsText, false),
+        ("list_my_appointments", appointmentsText, false)
+    };
+    if (isAdmin || isMember)
+    {
+        tools.Add(("create_appointment", isMember
+            ? "Kendi hayvaniniza yeni randevu olusturur (onay bekler)."
+            : "Herhangi bir hayvana yeni randevu olusturur (onay bekler).", true));
+        tools.Add(("cancel_appointment", isMember
+            ? "Randevuyu iptal eder. Baslangica 24 saatten fazla olmalidir."
+            : "Randevuyu iptal eder.", true));
+    }
 }
 
-<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+<h1 class="h3 mb-1">@ViewData["Title"]</h1>
+<p class="lead mb-4">Kendi yapay zeka asistaninizi klinik sistemine baglayin.</p>
+<p>
+    Asistan (MCP Inspector, Claude Desktop, VS Code veya Claude Code) sizin adiniza calisir ve sadece sizin
+    gorebildiginiz verileri gorur. Bunun icin asagidaki MCP adresini ve size ozel token'i asistana girmeniz yeterlidir.
+</p>
 
-<p>MCP adresi: <code id="mcp-url">@Model.McpUrl</code></p>
+<div class="alert @(isHttps ? "alert-warning" : "alert-info")">
+    Uygulamayi http profiliyle calistirin: <code>dotnet run --launch-profile http</code>.
+    MCP Inspector ve Claude Desktop (Node.js) gelistirme HTTPS sertifikasina guvenmeyebilir.
+    @if (isHttps)
+    {
+        <strong>Sayfayi su an https ile actiniz; asistanda http adresini kullanin.</strong>
+    }
+</div>
 
-<form asp-action="Token" method="post" class="mb-3">
-    <button type="submit" class="btn btn-primary">Token olustur</button>
-</form>
-
-@if (Model.Token != null)
-{
-    <div class="mb-2">
-        <label for="token" class="form-label">Token</label>
-        <textarea id="token" class="form-control font-monospace" rows="4" readonly>@Model.Token</textarea>
+@* 1) MCP adresi *@
+<div class="card mb-4">
+    <div class="card-header">1. MCP adresi</div>
+    <div class="card-body">
+        <div class="input-group">
+            <input id="mcp-url" type="text" class="form-control font-monospace" value="@Model.McpUrl" readonly />
+            <button type="button" class="btn btn-outline-secondary" data-copy="mcp-url">Kopyala</button>
+        </div>
     </div>
-    <p>Gecerlilik bitisi: <strong id="expires-at">@Model.ExpiresAt?.ToString("dd.MM.yyyy HH:mm")</strong></p>
+</div>
+
+@* 2) token: sadece butona basildigi cevapta gorunur, hicbir yerde saklanmaz *@
+<div class="card mb-4">
+    <div class="card-header">2. Token</div>
+    <div class="card-body">
+        <form asp-action="Token" method="post" class="mb-3">
+            <button type="submit" class="btn btn-primary">@(Model.Token == null ? "Token olustur" : "Yeni token olustur")</button>
+        </form>
+
+        @if (Model.Token != null)
+        {
+            <div class="mb-2">
+                <label for="token" class="form-label">Token'iniz</label>
+                <textarea id="token" class="form-control font-monospace" rows="4" readonly>@Model.Token</textarea>
+            </div>
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <button type="button" class="btn btn-outline-secondary" data-copy="token">Kopyala</button>
+                <span>Gecerlilik bitisi: <strong>@Model.ExpiresAt?.ToString("dd.MM.yyyy HH:mm")</strong></span>
+            </div>
+            <p class="small text-muted mb-2">
+                Sayfayi yenilerseniz veya baska sayfaya gecerseniz token tekrar gosterilmez; gerekirse yeni token olusturun.
+                Onceki token'lar suresi dolana kadar gecerli kalir.
+            </p>
+        }
+
+        <div class="alert alert-warning mb-0">Token'i kimseyle paylasmayin. 1 saat gecerlidir.</div>
+    </div>
+</div>
+
+@* 3) kullanicinin roluyle cagirabildigi araclar *@
+<div class="card mb-4">
+    <div class="card-header">3. Kullanabileceginiz araclar</div>
+    <div class="card-body">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Arac</th>
+                    <th>Aciklama</th>
+                    <th>Tur</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var tool in tools)
+                {
+                    <tr>
+                        <td><code>@tool.Name</code></td>
+                        <td>@tool.Description</td>
+                        <td>
+                            @if (tool.Writes)
+                            {
+                                <span class="badge bg-warning text-dark">Veri yazar</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Okuma</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@* 4) baglanma adimlari. token olusturulduysa orneklerde token'in kendisi, yoksa TOKEN yazar *@
+<div class="card mb-4">
+    <div class="card-header">4. Asistani baglama</div>
+    <div class="card-body">
+        @if (Model.Token == null)
+        {
+            <p class="text-muted">Orneklerdeki <code>TOKEN</code> yerine kendi token'inizi yazin veya once "Token olustur" butonuna basin.</p>
+        }
+
+        <h2 class="h6 mt-2">MCP Inspector</h2>
+        <ol>
+            <li>
+                Yeni bir terminalde calistirin:
+                <div class="d-flex align-items-start gap-2 my-1">
+                    <pre id="inspector-cmd" class="bg-light border rounded p-2 mb-0 flex-grow-1">npx @@modelcontextprotocol/inspector@@1.0.9</pre>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-copy="inspector-cmd">Kopyala</button>
+                </div>
+                Terminalde yazan <code>http://localhost:6274/?MCP_PROXY_AUTH_TOKEN=...</code> adresini acin.
+            </li>
+            <li>Transport Type: <strong>Streamable HTTP</strong>, URL: <code>@Model.McpUrl</code>, Connection Type: <strong>Via Proxy</strong>.</li>
+            <li>
+                <strong>Authentication</strong> &gt; Custom Headers: Header Name <code>Authorization</code>,
+                Header Value <code class="text-break">Bearer @tokenText</code>
+            </li>
+            <li><strong>Connect</strong>, sonra <strong>Tools</strong> &gt; <strong>List Tools</strong>. Bir arac secip <strong>Run Tool</strong>.</li>
+        </ol>
+
+        <h2 class="h6 mt-4">Claude Code</h2>
+        <p class="mb-1">Terminalde calistirin (tum projelerde kullanmak icin <code>--scope user</code> ekleyin):</p>
+        <div class="d-flex align-items-start gap-2 mb-1">
+            <pre id="claude-code-cmd" class="bg-light border rounded p-2 mb-0 flex-grow-1 text-wrap text-break">claude mcp add --transport http vetclinic @Model.McpUrl --header "Authorization: Bearer @tokenText"</pre>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-copy="claude-code-cmd">Kopyala</button>
+        </div>
+        <p class="small text-muted">Token'in suresi dolunca <code>claude mcp remove vetclinic</code> ile silip yeni token ile tekrar ekleyin.</p>
+
+        <h2 class="h6 mt-4">VS Code ve Claude Code (proje dosyasi: .mcp.json)</h2>
+        <p class="mb-1">Proje klasorunun kokune <code>.mcp.json</code> adiyla kaydedin:</p>
+        <div class="d-flex align-items-start gap-2 mb-1">
+            <pre id="mcp-json" class="bg-light border rounded p-2 mb-0 flex-grow-1 text-wrap text-break">{
+  "mcpServers": {
+    "vetclinic": {
+      "type": "http",
+      "url": "@Model.McpUrl",
+      "headers": {
+        "Authorization": "Bearer @tokenText"
+      }
+    }
+  }
+}</pre>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-copy="mcp-json">Kopyala</button>
+        </div>
+        <p class="small text-muted">
+            Dosya token icerdigi icin commit etmeyin. (<code>.vscode/mcp.json</code> VS Code'un eski bicimidir, bu bicim onerilir.)
+        </p>
+
+        <h2 class="h6 mt-4">Claude Desktop</h2>
+        <p class="mb-1">
+            Ayarlar &gt; Connectors uzerinden eklenen sunuculara Anthropic'in bulutundan baglanilir, bu yuzden bilgisayarinizdaki
+            <code>localhost</code> adresine ulasilamaz. Bunun yerine <code>mcp-remote</code> kopru araci ile ayar dosyasina ekleyin
+            (Node.js gerekir):
+        </p>
+        <ul class="small mb-1">
+            <li>Windows: <code>%APPDATA%\Claude\claude_desktop_config.json</code></li>
+            <li>macOS: <code>~/Library/Application Support/Claude/claude_desktop_config.json</code></li>
+        </ul>
+        <div class="d-flex align-items-start gap-2 mb-1">
+            <pre id="claude-desktop-json" class="bg-light border rounded p-2 mb-0 flex-grow-1 text-wrap text-break">{
+  "mcpServers": {
+    "vetclinic": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "@Model.McpUrl", @(isHttps ? "" : "\"--allow-http\", ")"--header", "Authorization:${AUTH_HEADER}"],
+      "env": {
+        "AUTH_HEADER": "Bearer @tokenText"
+      }
+    }
+  }
+}</pre>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-copy="claude-desktop-json">Kopyala</button>
+        </div>
+        <p class="small text-muted mb-0">
+            Kaydettikten sonra Claude Desktop'i tamamen kapatip yeniden acin. Windows'ta basliktaki bosluk bozuldugu icin
+            "Bearer ..." degeri <code>env</code> icinde verilir.
+        </p>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Kopyala butonlari: data-copy degeri, kopyalanacak elemanin id'si (input/textarea ise degeri, digerlerinde metni)
+        document.querySelectorAll('[data-copy]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var target = document.getElementById(button.dataset.copy);
+                var text = ('value' in target ? target.value : target.textContent).trim();
+                var original = button.textContent;
+
+                function showResult(message) {
+                    button.textContent = message;
+                    setTimeout(function () { button.textContent = original; }, 1500);
+                }
+
+                // navigator.clipboard sadece guvenli adreslerde (https veya localhost) vardir
+                if (!navigator.clipboard) {
+                    showResult('Elle kopyalayin');
+                    return;
+                }
+                navigator.clipboard.writeText(text).then(
+                    function () { showResult('Kopyalandi'); },
+                    function () { showResult('Kopyalanamadi'); });
+            });
+        });
+    </script>
 }
