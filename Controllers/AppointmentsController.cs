@@ -1,6 +1,7 @@
 // randevularin listelenmesi, olusturulmasi, detayi ve veteriner paneli (onay/red)
 // gorme: Member sadece kendi hayvanlarinin randevularini, Veterinarian sadece kendi randevularini, Admin tumunu gorur
-// olusturma, duzenleme, iptal: Admin ve Member. onay ve red: sadece randevunun veterineri
+// olusturma, duzenleme, iptal: Admin ve Member. onay ve red: Admin veya randevunun veterineri
+// tamamlama (muayene notu): sadece randevunun veterineri
 // tum randevu kurallari IAppointmentService icindedir, controller sadece servisi cagirir
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -84,7 +85,7 @@ public class AppointmentsController : Controller
             .Where(a => _appointmentService.IsTooLateForMember(a, role))
             .Select(a => a.Id)
             .ToHashSet();
-        // veteriner paneli: ApprovableIds -> Onayla, RejectableIds -> Reddet gosterilir
+        // onay ve red (Admin ve randevunun veterineri): ApprovableIds -> Onayla, RejectableIds -> Reddet gosterilir
         ViewData["ApprovableIds"] = appointments
             .Where(a => _appointmentService.CanApprove(a, userId, role))
             .Select(a => a.Id)
@@ -192,19 +193,19 @@ public class AppointmentsController : Controller
     // POST: /Appointments/Approve/5 (onay sayfasi yok, butondan dogrudan gelir)
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Veterinarian")]
+    [Authorize(Roles = "Admin,Veterinarian")]
     public async Task<IActionResult> Approve(int id)
     {
         var userId = CurrentUserId();
         var role = CurrentRole();
 
-        // baska veterinerin randevusu veya olmayan kayit: NotFound
+        // veteriner icin baska veterinerin randevusu veya olmayan kayit: NotFound (Admin tum randevulari gorur)
         if (await _appointmentService.GetForViewAsync(id, userId, role) == null)
         {
             return NotFound();
         }
 
-        // kurallar servis icinde kontrol edilir (sadece kendi randevusu, Pending ve baslangici gelecekte)
+        // kurallar servis icinde kontrol edilir (Admin veya kendi randevusu, Pending ve baslangici gelecekte)
         var error = await _appointmentService.ApproveAsync(id, userId, role);
         if (error != null)
         {
@@ -220,7 +221,7 @@ public class AppointmentsController : Controller
     // POST: /Appointments/Reject/5 (onay sayfasi yok, tarayicinin confirm penceresiyle sorulur)
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Veterinarian")]
+    [Authorize(Roles = "Admin,Veterinarian")]
     public async Task<IActionResult> Reject(int id)
     {
         var userId = CurrentUserId();
@@ -231,7 +232,7 @@ public class AppointmentsController : Controller
             return NotFound();
         }
 
-        // kurallar servis icinde kontrol edilir (sadece kendi randevusu ve Pending)
+        // kurallar servis icinde kontrol edilir (Admin veya kendi randevusu, Pending)
         var error = await _appointmentService.RejectAsync(id, userId, role);
         if (error != null)
         {

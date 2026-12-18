@@ -27,7 +27,7 @@ public static class SeedData
         }
 
         // admin hesabi
-        const string adminEmail = "zeynep.uludag2@ogr.sakarya.edu.tr";
+        const string adminEmail = "b241210029@sakarya.edu.tr";
         if (await userManager.FindByEmailAsync(adminEmail) == null)
         {
             var admin = new AppUser

@@ -4,7 +4,8 @@
 //   gorme               -> Admin tum randevular, Veterinarian sadece kendi randevulari,
 //                          Member sadece kendi hayvanlarinin randevulari
 //   olusturma/duzenleme -> Admin tum hayvanlar, Member sadece kendi hayvanlari, Veterinarian hicbiri
-//   onay/red/tamamlama  -> sadece randevunun veterineri
+//   onay/red            -> Admin tum randevularda, Veterinarian sadece kendi randevusunda
+//   tamamlama           -> sadece randevunun veterineri
 using System.ComponentModel.DataAnnotations;
 using VetClinicSystem.Models;
 
@@ -85,7 +86,8 @@ public interface IAppointmentService
     // kayit silinmez, durum Cancelled olur. basarili ise null, degilse ekranda gosterilecek mesaj doner
     Task<string?> CancelAsync(int id, string userId, string role);
 
-    // --- veteriner paneli: sadece randevunun veterineri, basarili ise null, degilse ekranda gosterilecek mesaj ---
+    // --- onay, red ve tamamlama: basarili ise null, degilse ekranda gosterilecek mesaj ---
+    // onay ve red: Admin (tum randevular) veya randevunun veterineri. tamamlama: sadece randevunun veterineri
 
     // ekranda buton gostermek icin senkron kontroller (veritabanina gitmez; randevu Vet ile yuklenmis olmali)
     bool CanApprove(Appointment appointment, string userId, string role);

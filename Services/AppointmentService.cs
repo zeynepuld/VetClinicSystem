@@ -196,7 +196,7 @@ public class AppointmentService : IAppointmentService
 
     public async Task<string?> ApproveAsync(int id, string userId, string role)
     {
-        var appointment = await GetOwnVetAppointmentAsync(id, userId, role);
+        var appointment = await GetApproverAppointmentAsync(id, userId, role);
         if (appointment == null)
         {
             return "Randevu bulunamadi.";
@@ -215,7 +215,7 @@ public class AppointmentService : IAppointmentService
 
     public async Task<string?> RejectAsync(int id, string userId, string role)
     {
-        var appointment = await GetOwnVetAppointmentAsync(id, userId, role);
+        var appointment = await GetApproverAppointmentAsync(id, userId, role);
         if (appointment == null)
         {
             return "Randevu bulunamadi.";
@@ -529,7 +529,7 @@ public class AppointmentService : IAppointmentService
         return null;
     }
 
-    // veteriner paneli: islem sadece randevunun veterinerine aciktir (Admin dahil baskasi yapamaz)
+    // tamamlama: islem sadece randevunun veterinerine aciktir (Admin dahil baskasi yapamaz)
     // randevu Vet ile yuklenmis olmali
     private static string? GetOwnVetBlockReason(Appointment appointment, string userId, string role)
     {
@@ -540,10 +540,25 @@ public class AppointmentService : IAppointmentService
         return null;
     }
 
+    // onay ve red: Admin tum randevularda, Veterinarian sadece kendi randevusunda yapabilir
+    // randevu Vet ile yuklenmis olmali
+    private static string? GetApproverBlockReason(Appointment appointment, string userId, string role)
+    {
+        if (role == "Admin")
+        {
+            return null;
+        }
+        if (GetOwnVetBlockReason(appointment, userId, role) == null)
+        {
+            return null;
+        }
+        return "Bu islemi sadece Admin veya randevunun veterineri yapabilir.";
+    }
+
     // onay: sadece Pending ve baslangici gelecekte
     private static string? GetApproveBlockReason(Appointment appointment, string userId, string role)
     {
-        var ownerReason = GetOwnVetBlockReason(appointment, userId, role);
+        var ownerReason = GetApproverBlockReason(appointment, userId, role);
         if (ownerReason != null)
         {
             return ownerReason;
@@ -562,7 +577,7 @@ public class AppointmentService : IAppointmentService
     // red: sadece Pending (saati gecmis olsa da reddedilebilir)
     private static string? GetRejectBlockReason(Appointment appointment, string userId, string role)
     {
-        var ownerReason = GetOwnVetBlockReason(appointment, userId, role);
+        var ownerReason = GetApproverBlockReason(appointment, userId, role);
         if (ownerReason != null)
         {
             return ownerReason;
@@ -593,7 +608,21 @@ public class AppointmentService : IAppointmentService
         return null;
     }
 
-    // veteriner paneli islemleri icin randevuyu (degisiklik takibiyle) getirir
+    // onay ve red icin randevuyu (degisiklik takibiyle) getirir
+    // Admin icin herhangi bir randevu, Veterinarian icin sadece kendi randevusu, diger roller icin null
+    private async Task<Appointment?> GetApproverAppointmentAsync(int id, string userId, string role)
+    {
+        if (role == "Admin")
+        {
+            return await _context.Appointments
+                .Include(a => a.Vet)
+                .Include(a => a.Pet)
+                .FirstOrDefaultAsync(a => a.Id == id);
+        }
+        return await GetOwnVetAppointmentAsync(id, userId, role);
+    }
+
+    // tamamlama icin randevuyu (degisiklik takibiyle) getirir
     // sadece giris yapan veterinerin kendi randevusu; degilse veya rol Veterinarian degilse null
     private async Task<Appointment?> GetOwnVetAppointmentAsync(int id, string userId, string role)
     {
